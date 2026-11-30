@@ -1424,28 +1424,37 @@ const DX_REL={
  harm:{b:"🩹 สื่อสารกำกวม — ตรวจทานข้อความและเอกสารซ้ำ"},
  fuyin:{g:"🔁 ทบทวนและต่อยอดงานเดิม",b:"🔁 ทำผิดซ้ำรอยเดิม"}
 };
+/* กิจกรรมเชิงรุก/ผูกมัด — ไม่แนะนำให้ "ควรทำ" ในวันที่คะแนนต่ำ (ขัดกับข้อความ "ลดความเสี่ยง/ประคองตัว") */
+const DX_BOLD=['แข่งขัน','ขยายเครือข่าย','ความกล้าและความเร็ว','ออกกำลังกายเข้มข้น','ปิดการขาย','เจรจาธุรกิจ','สังสรรค์เชิงธุรกิจ','พิทช์งาน','ทำคอนเทนต์','ตัดสินใจเรื่องที่ค้างคา','สัมภาษณ์งาน','เซ็นสัญญา'];
+const DX_SAFE=['🧹 จัดระเบียบงานและเอกสารที่ค้างอยู่','📝 ทบทวนแผนและตรวจทานงานเดิม','🍵 พักผ่อน ดูแลตัวเอง ทานอาหารดี ๆ','🙏 ทำบุญ ตรวจสุขภาพ'];
 const dxPick=(arr,n,off)=>{const o=[];for(let i=0;i<n&&i<arr.length;i++)o.push(arr[(off+i)%arr.length]);return o;};
 const dxUniq=a=>[...new Set(a.filter(Boolean))];
 const dxTag=(A,el)=>A.fav.includes(el)?'ธาตุที่หนุนคุณ':A.unfav.includes(el)?'ธาตุที่ควรลด':'ธาตุกลาง ๆ';
 
-function dxColors(A,dp,s,dom){
+function dxColors(A,dp,s,dom,sv){
   const tot=DX_EL.reduce((a,e)=>a+s[e],0)||1, sh={};
   DX_EL.forEach(e=>sh[e]=s[e]/tot);
   const sc={},why={};DX_EL.forEach(e=>{sc[e]=0;why[e]=[];});
   const add=(e,v,t)=>{if(!e)return;sc[e]+=v;why[e].push({t,v});};
+  const isU=e=>A.unfav.includes(e), isF=e=>A.fav.includes(e);
   A.fav.forEach((e,i)=>add(e,DX_FAV_W[i]||1.4,'เป็นธาตุที่หนุนดวงคุณ'));
   A.unfav.forEach((e,i)=>add(e,-(DX_UNFAV_W[i]||2.2),'เป็นธาตุที่ควรลดสำหรับดวงคุณ'));
   DX_EL.forEach(e=>{
-    if(A.fav.includes(e)){
+    if(isF(e)){
       if(sh[e]===0)add(e,0.8,'วันนี้ยังไม่มีธาตุนี้เลย เติมได้เต็มที่');
       else if(sh[e]>=0.5)add(e,-0.6,'วันนี้มีธาตุนี้มากอยู่แล้ว เสริมแค่พอประมาณ');
     }
-    if(A.unfav.includes(e)){
+    if(isU(e)){
       if(sh[e]===0)add(e,1.4,'วันนี้ไม่มีธาตุนี้มารบกวน ผลเสียจึงน้อย');
       else if(sh[e]>=0.35)add(e,-1.2,'วันนี้มีธาตุนี้มาก จะซ้ำเติมจุดอ่อนของคุณ');
     }
   });
-  if(A.unfav.includes(dom)){
+  /* ธาตุ "แม่" ที่ป้อนธาตุเด่นของวัน: ถ้าธาตุเด่นของวันเป็นธาตุที่ควรลด ธาตุแม่จะยิ่งป้อนให้ล้น (เช่น ไฟ→ดิน)
+     เดิมระบบมองแค่ว่า "วันนี้ไม่มีธาตุแม่" แล้วให้คะแนนบวก ทั้งที่การใส่สีนั้นคือการเติมธาตุแม่เข้าไปป้อนธาตุที่ล้น */
+  let feeder=null;
+  if(isU(dom)){
+    const p=DX_EL.find(k=>PRODUCE[k]===dom);
+    if(p&&p!==dom){feeder=p;if(!isF(p))add(p,-1.8,'ช่วยป้อนธาตุ'+dom+'ที่ล้นในวันนี้ จะยิ่งซ้ำเติม');}
     add(dxCtrlOf(dom),1.6,'ช่วยกดธาตุ'+dom+'ที่ล้นในวันนี้');
     add(PRODUCE[dom],1.0,'ช่วยระบายธาตุ'+dom+'ที่ล้นในวันนี้');
   }
@@ -1453,11 +1462,20 @@ function dxColors(A,dp,s,dom){
     add(dxBridge(BR_EL[dp.bi],A.P.day.bEl),1.2,'เป็นธาตุตัวกลางที่ช่วยลดแรงชนของวันนี้');
   }
   const desc=[...DX_EL].sort((a,b)=>sc[b]-sc[a]);
-  let lucky=desc.filter(e=>sc[e]>=1).slice(0,2);
+  /* สีเสริม: ห้ามเป็นธาตุที่ควรลด และห้ามเป็นธาตุที่ป้อนธาตุล้นของวัน */
+  const noGo=e=>isU(e)||e===feeder;
+  let lucky=desc.filter(e=>!noGo(e)&&sc[e]>=1).slice(0,2);
+  if(!lucky.length)lucky=desc.filter(e=>!noGo(e)).slice(0,1);
+  if(!lucky.length)lucky=desc.filter(e=>!isU(e)).slice(0,1);
   if(!lucky.length)lucky=[desc[0]];
-  const bad=[...DX_EL].sort((a,b)=>sc[a]-sc[b]).filter(e=>sc[e]<=-2&&!lucky.includes(e)).slice(0,2);
-  const relaxed=A.unfav.filter(e=>!bad.includes(e)&&!lucky.includes(e));
-  return {sh,sc,why,lucky,bad,relaxed};
+  /* วันที่ต้องประคองตัว (คะแนน<45): ธาตุที่ควรลดทุกตัวเข้ากลุ่มเลี่ยง ไม่มีข้อยกเว้น */
+  const cautious=sv<45;
+  const bad=[...DX_EL].sort((a,b)=>sc[a]-sc[b])
+    .filter(e=>!lucky.includes(e)&&!isF(e)&&(sc[e]<=-2||e===feeder||(cautious&&isU(e)))).slice(0,cautious?3:2);
+  const relaxed=cautious?[]:A.unfav.filter(e=>!bad.includes(e)&&!lucky.includes(e)&&e!==feeder);
+  /* ธาตุที่หนุนดวงแต่วันนี้ไปป้อนธาตุล้น → ใช้ได้แค่พอประมาณ */
+  const limit=(feeder&&isF(feeder)&&!lucky.includes(feeder))?[feeder]:[];
+  return {sh,sc,why,lucky,bad,relaxed,limit};
 }
 
 function dxActs(A,dp,sv){
@@ -1482,6 +1500,11 @@ function dxActs(A,dp,sv){
   else if(COMBINE[db]===A.P.year.branch)G.push(DX_REL.combY.g);
   if(HARM[db]===nd)B.push(DX_REL.harm.b);
   if(db===nd){G.push(DX_REL.fuyin.g);B.push(DX_REL.fuyin.b);}
+  if(B.some(x=>x.includes('ตัดสินใจใหญ่')))G=G.filter(x=>!x.includes('ตัดสินใจ'));
+  if(sv<45){
+    G=G.filter(x=>!DX_BOLD.some(k=>x.includes(k)));
+    if(G.length<2)G.push(...dxPick(DX_SAFE,2-G.length+1,dp.bi));
+  }
   G=dxUniq(G).slice(0,4);B=dxUniq(B).slice(0,4);
   const modeTxt=sv>=75?'🚀 วันนี้เหมาะลงมือทำเรื่องสำคัญ':sv<30?'🛑 วันนี้เน้นลดความเสี่ยง ทำเฉพาะงานที่จำเป็น':sv<45?'🕊️ วันนี้เน้นประคองตัวไว้ก่อน':'';
   return {gS,gB,G,B,modeTxt,sTag:dxTag(A,dp.sEl),bTag:dxTag(A,mh.el)};
@@ -1510,9 +1533,9 @@ function evaluateDay(dp){
   else if(sv>=45)lv={e:"🟡",t:"วันธรรมดา",c:"#ca8a04"};
   else if(sv>=30)lv={e:"🟠",t:"วันที่ต้องใช้แรงหน่อย",c:"#ea580c"};
   else lv={e:"🔴",t:"วันที่ควรระวัง",c:"#b91c1c"};
-  const C=dxColors(A,dp,s,dom), X=dxActs(A,dp,sv);
+  const C=dxColors(A,dp,s,dom,sv), X=dxActs(A,dp,sv);
   return {s,dom,god:X.gS,godB:X.gB,sTag:X.sTag,bTag:X.bTag,sv,lv,tags,
-    lucky:C.lucky,bad:C.bad,relaxed:C.relaxed,why:C.why,sh:C.sh,
+    lucky:C.lucky,bad:C.bad,relaxed:C.relaxed,limit:C.limit,why:C.why,sh:C.sh,
     food:FOOD[C.lucky[0]],
     goodList:X.G,avoidList:X.B,modeTxt:X.modeTxt,
     good:(X.modeTxt?X.modeTxt+' · ':'')+X.G.join(' · '),
@@ -1818,7 +1841,7 @@ function buildElemFix(A,eTop){
   const cutTxt=A.status.k==='weak'?'ที่ไม่ควรเพิ่มอีก (เพราะพลังของคุณค่อนบางอยู่แล้ว ธาตุนี้จะยิ่งดึงพลังของคุณไป)':A.status.k==='strong'?'ที่ล้นอยู่แล้ว':'ที่มีมากที่สุดในดวง';
   const favCol=A.fav.map(e=>EL_COLORNAME[e]).join(' / ');
   h+=`<div class="fixhead">② ลด ${EL_EMO[cut]}<b>ธาตุ${cut}</b> ${cutTxt}</div>`;
-  h+=fixList([`👕 <b>การแต่งกาย</b> — ลดโทน ${EL_COLORNAME[cut]} · เน้นโทนสีที่หนุนคุณ: ${favCol}`,D.eat,D.act,D.env]);
+  h+=fixList([`👕 <b>การแต่งกาย</b> — ลดโทน ${A.unfav.map(e=>EL_COLORNAME[e]).join(' · ')} · เน้นโทนสีที่หนุนคุณ: ${favCol}`,D.eat,D.act,D.env]);
   h+=`<div class="fixnote">⏱️ ลองทำต่อเนื่องสักประมาณ 30 วัน แล้วดูว่าตัวเองรู้สึกต่างไปไหม</div></div>`;
   return h;
 }
@@ -1970,7 +1993,8 @@ function loadNavigator(){
    `🎨 <b>สีเสริมดวงวันนี้</b><br>${colLine(ev.lucky,true)}<br>`+
    `🚫 <b>สีที่ควรเลี่ยงวันนี้</b><br>`+
    (ev.bad.length?colLine(ev.bad,false):'<span class="small" style="color:#15803d">✅ วันนี้ไม่มีสีที่ต้องเลี่ยงเลย</span>')+
-   (ev.relaxed.length?`<br><span class="small">🟢 ใช้ได้วันนี้ (ปกติเป็นธาตุที่ควรลด แต่วันนี้แรงลบน้อย):</span> ${dots(ev.relaxed)}`:'')+
+   (ev.relaxed.length?`<br><span class="small">➖ ไม่ต้องเลี่ยงเคร่งครัด — ปกติเป็นธาตุที่ควรลด แต่วันนี้ไม่มีธาตุนี้เข้ามา ใช้เป็นสีรองได้เล็กน้อย:</span> ${dots(ev.relaxed)}`:'')+
+    (ev.limit.length?`<br><span class="small">🔸 ใช้พอประมาณ — ธาตุนี้หนุนดวงคุณ แต่วันนี้ช่วยป้อนธาตุ${ev.dom}ที่ล้นอยู่:</span> ${dots(ev.limit)}`:'')+
    `<hr style="border:none;border-top:1px dashed var(--gold);margin:12px 0">`+
    (ev.modeTxt?`<b>${ev.modeTxt}</b><br>`:'')+
    `✅ <b>ควรทำ</b><br>${ul(ev.goodList)}<br>`+
@@ -1983,7 +2007,8 @@ function loadNavigator(){
     const badCell=(e.bad.length
         ?`${dots(e.bad)}<div class="edesc">${dxWhy(e,e.bad[0],false)}</div>`
         :`<span class="small" style="color:#15803d">✅ ไม่มีสีที่ต้องเลี่ยง</span>`)+
-      (e.relaxed.length?`<div class="edesc">🟢 พอใช้ได้ ${dots(e.relaxed)}</div>`:'');
+      (e.relaxed.length?`<div class="edesc">➖ ไม่ต้องเลี่ยงเคร่งครัด ${dots(e.relaxed)}</div>`:'')+
+      (e.limit.length?`<div class="edesc">🔸 ใช้พอประมาณ ${dots(e.limit)}</div>`:'');
     h+=`<tr>
       <td data-label="📅 วันที่"><div><b>${TH_DOWS[d.getDay()]}</b> ${d.getDate()} ${TH_MONS[d.getMonth()]}${isToday?' <span class="badge" style="background:#15803d">วันนี้</span>':''}</div></td>
       <td data-label="🥢 เสาประจำวัน"><div><b style="font-family:var(--cn);font-size:19px;color:var(--primary)">${q.day.stem}${q.day.branch}</b><span class="badge bg${q.day.sEl}">${EL_EMO[q.day.sEl]}${q.day.yy}${q.day.sEl}</span></div></td>

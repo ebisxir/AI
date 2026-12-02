@@ -659,7 +659,7 @@ table.lg th{color:var(--muted);font-weight:600;font-size:12.5px}
   <div class="card">
     <h2><span class="em">👥</span>ลูกค้าของฉัน</h2>
     <p class="sub">เลือกลูกค้าก่อนสแกน ระบบจะบันทึกผลวิเคราะห์และผลิตภัณฑ์ที่แนะนำเป็นประวัติให้ ดูย้อนหลังได้</p>
-    <div class="row-s"><input class="inp" id="custQ" type="search" placeholder="🔎 ค้นหาชื่อ / ชื่อเล่น / เบอร์"><button class="btn" id="custNew">➕ ลูกค้าใหม่</button></div>
+    <div class="row-s"><input class="inp" id="custQ" type="text" inputmode="search" enterkeyhint="search" name="ar-cust-filter" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="🔎 ค้นหาชื่อ / ชื่อเล่น / เบอร์"><button class="btn" id="custNew">➕ ลูกค้าใหม่</button></div>
     <div id="custList"></div>
     <button class="btn sec" id="custGuest" style="margin-top:6px">⚡ สแกนโดยไม่บันทึกประวัติ</button>
   </div>
@@ -2028,7 +2028,7 @@ function renderUserbar(){
 }
 $('#userbar').addEventListener('click',async e=>{
   const b=e.target.closest('button'); if(!b) return;
-  if(b.id==='ubCust'){ stopCamera?.(); show('customers'); loadCustomers(); }
+  if(b.id==='ubCust'){ stopCamera?.(); openCustomers(); }
   else if(b.id==='ubPin') pinModal(false);
   else if(b.id==='ubOut'){
     try{ await rpc('ar_logout',{p_token:T()}); }catch(_){}
@@ -2038,7 +2038,7 @@ $('#userbar').addEventListener('click',async e=>{
 function afterLogin(mustChange){
   renderUserbar();
   if(AUTH.role==='admin'){ show('admin'); admTab('users'); }
-  else{ show('customers'); loadCustomers(); if(mustChange) pinModal(true); }
+  else{ openCustomers(); if(mustChange) pinModal(true); }
 }
 
 /* ---------- เปลี่ยนรหัส 4 หลัก ---------- */
@@ -2068,16 +2068,20 @@ function pinModal(first){
 }
 
 /* ---------- ลูกค้า ---------- */
-let CUSTS=[], custT=0;
+let CUSTS=[], custT=0, custReq=0;
+function openCustomers(){ $('#custQ').value=''; show('customers'); loadCustomers(); }
 async function loadCustomers(){
-  const box=$('#custList'); box.innerHTML='<div class="empty2">กำลังโหลด…</div>';
-  try{ CUSTS=await rpc('ar_customer_list',{p_token:T(),p_q:$('#custQ').value.trim()||null,p_limit:300})||[]; renderCustomers(); }
-  catch(err){ box.innerHTML=`<div class="errbox">${esc(err.message)}</div>`; }
+  const box=$('#custList'), my=++custReq; box.innerHTML='<div class="empty2">กำลังโหลด…</div>';
+  try{
+    const l=await rpc('ar_customer_list',{p_token:T(),p_q:$('#custQ').value.trim()||null,p_limit:300})||[];
+    if(my!==custReq) return;            // มีคำขอใหม่กว่า ทิ้งผลเก่า
+    CUSTS=Array.isArray(l)?l:[]; renderCustomers();
+  }catch(err){ if(my===custReq) box.innerHTML=`<div class="errbox">${esc(err.message)}</div>`; }
 }
 const ageOf=c=>c.birth_year?new Date().getFullYear()-c.birth_year:null;
 function renderCustomers(){
   const box=$('#custList');
-  if(!CUSTS.length){ box.innerHTML=`<div class="empty2">${$('#custQ').value.trim()?'ไม่พบลูกค้าที่ค้นหา':'ยังไม่มีลูกค้า กด "ลูกค้าใหม่" เพื่อเริ่ม'}</div>`; return; }
+  if(!CUSTS.length){ box.innerHTML=$('#custQ').value.trim()?`<div class="empty2">ไม่พบลูกค้าที่ค้นหา<br><button class="sbtn" id="custClear" style="margin-top:10px">✕ ล้างคำค้นหา</button></div>`:'<div class="empty2">ยังไม่มีลูกค้า กด "ลูกค้าใหม่" เพื่อเริ่ม</div>'; return; }
   box.innerHTML=CUSTS.map(c=>`<div class="lrow" data-id="${esc(c.id)}">
     <div class="t">${esc(c.name)}${c.nickname?`<small>(${esc(c.nickname)})</small>`:''}</div>
     <div class="m">${GEN[c.gender]||''}${ageOf(c)?` · อายุประมาณ ${ageOf(c)} ปี`:''}${c.contact?` · 📞 ${esc(c.contact)}`:''}<br>สแกนแล้ว ${c.scan_count} ครั้ง${c.last_scan?` · ล่าสุด ${fmtDT(c.last_scan)}`:''}</div>
@@ -2085,6 +2089,7 @@ function renderCustomers(){
 }
 $('#custQ').addEventListener('input',()=>{ clearTimeout(custT); custT=setTimeout(loadCustomers,300); });
 $('#custNew').onclick=()=>custForm(null);
+$('#custList').addEventListener('click',e=>{ if(e.target.closest('#custClear')){ $('#custQ').value=''; loadCustomers(); } });
 $('#custGuest').onclick=()=>startFor(null);
 $('#custList').addEventListener('click',async e=>{
   const b=e.target.closest('button[data-a]'); if(!b) return;
@@ -2128,8 +2133,11 @@ function custForm(c){
       const id=c?.id||(crypto.randomUUID?crypto.randomUUID():'c'+Date.now()+Math.random().toString(36).slice(2,8));
       const r=await rpc('ar_customer_save',{p_token:T(),p_id:id,p_name:name,p_gender:g,p_birth_year:by2,p_contact:$('#cfContact').value.trim()||null,p_note:$('#cfNote').value.trim()||null,p_nickname:$('#cfNick').value.trim()||null,p_consent:consent});
       if(!r.ok){ er({noconsent:'ต้องติ๊กยินยอมก่อน',limit:'จำนวนลูกค้าเต็มแล้ว',admin:'บัญชีผู้ดูแลไม่มีรายชื่อลูกค้า'}[r.code]||'บันทึกไม่สำเร็จ'); $('#cfSave').disabled=false; return; }
-      closeModal(); toast('บันทึกลูกค้าแล้ว'); await loadCustomers();
-      if(isNew) startFor(CUSTS.find(x=>x.id===id)||null);
+      const local={id,name,nickname:$('#cfNick').value.trim()||null,gender:g,birth_year:by2,contact:$('#cfContact').value.trim()||null,note:$('#cfNote').value.trim()||null,consent_at:c?.consent_at||new Date().toISOString(),scan_count:c?.scan_count||0};
+      closeModal(); toast('บันทึกลูกค้าแล้ว'); $('#custQ').value=''; await loadCustomers();
+      const back=CUSTS.find(x=>x.id===id);
+      if(!back) toast('บันทึกแล้ว แต่ดึงรายชื่อกลับมาไม่ครบ ลองกดรีเฟรชหน้านี้');
+      if(isNew) startFor(back||local);
     }catch(err){ er(err.message); $('#cfSave').disabled=false; }
   };
 }
@@ -2140,7 +2148,7 @@ function custBanner(){
     ?`<div>👤 ลูกค้า: <b>${esc(CUSTOMER.name)}</b> · <span style="color:#0f7a3b">บันทึกประวัติอัตโนมัติ ✅</span></div><button class="sbtn" id="custChange">เปลี่ยน</button>`
     :`<div>⚡ โหมด<b>ไม่บันทึกประวัติ</b></div><button class="sbtn" id="custChange">เลือกลูกค้า</button>`;
 }
-$('#custBanner').addEventListener('click',e=>{ if(e.target.closest('#custChange')){ stopCamera?.(); show('customers'); loadCustomers(); } });
+$('#custBanner').addEventListener('click',e=>{ if(e.target.closest('#custChange')){ stopCamera?.(); openCustomers(); } });
 function startFor(c){
   CUSTOMER=c; RESULT=null; SCANID=null; CAP={}; UP={};
   const nm=c?(c.nickname||c.name):'';
@@ -2170,7 +2178,7 @@ async function autoSaveScan(){
   setSave('busy');
   try{
     const r=await rpc('ar_scan_save',{p_token:T(),p_customer:CUSTOMER.id,p_data:scanPayload()});
-    if(!r.ok) throw new Error(r.code==='notfound'?'ไม่พบลูกค้ารายนี้':'บันทึกไม่สำเร็จ');
+    if(!r.ok) throw new Error(r.code==='notfound'?'ไม่พบลูกค้ารายนี้ในระบบ (อาจถูกลบ) กลับไปเลือกลูกค้าอีกครั้ง':r.code==='admin'?'บัญชีผู้ดูแลบันทึกประวัติสแกนไม่ได้ ให้เข้าด้วยบัญชีผู้ใช้':'บันทึกไม่สำเร็จ');
     SCANID=r.id; setSave('ok');
   }catch(err){ SCANID=null; setSave('err',err.message); }
 }
@@ -2278,7 +2286,7 @@ async function admCust(){
   const box=$('#admBody');
   try{ if(!ADM.users.length) ADM.users=await rpc('ar_admin_list',{p_token:T()})||[]; }catch(err){ return admErr(err.message); }
   box.innerHTML=`<h2><span class="em">🗂️</span>ลูกค้าทั้งหมด</h2><p class="sub">ดูได้อย่างเดียว กดเพื่อดูประวัติการสแกนและผลิตภัณฑ์ที่แนะนำ</p>
-    <div class="row-s"><input class="inp" id="acQ" type="search" placeholder="🔎 ค้นหาชื่อ / เบอร์"><select class="inp" id="acOwner" style="max-width:190px"><option value="">ทุกผู้ใช้</option>${ADM.users.map(u=>`<option value="${esc(u.username)}">${esc(u.name)}</option>`).join('')}</select></div>
+    <div class="row-s"><input class="inp" id="acQ" type="text" inputmode="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="🔎 ค้นหาชื่อ / เบอร์"><select class="inp" id="acOwner" style="max-width:190px"><option value="">ทุกผู้ใช้</option>${ADM.users.map(u=>`<option value="${esc(u.username)}">${esc(u.name)}</option>`).join('')}</select></div>
     <div id="acList"><div class="empty2">กำลังโหลด…</div></div>`;
   let list=[], tm=0;
   const load=async()=>{

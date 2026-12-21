@@ -1061,7 +1061,8 @@
         myPhotos[dayId] = list.filter((p) => p.key !== key);
       } catch (e) {
         console.error(e);
-        alert("ลบไม่สำเร็จ: " + e.message);
+        const hint = /reading 'replace'/.test(e.message) ? "\n\nสาเหตุ: Apps Script ที่ Deploy อยู่ยังเป็นเวอร์ชันเก่า (ไม่รู้จักคำสั่งลบ) ให้วางโค้ด v4 แล้ว Deploy > Manage deployments > แก้เป็น New version" : "";
+        alert("ลบไม่สำเร็จ: " + e.message + hint);
         it.state = prev;
       }
       renderGallery(dayId);

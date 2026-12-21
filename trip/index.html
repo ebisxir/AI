@@ -712,6 +712,7 @@
       <nav class="nav-tabs" role="tablist" aria-label="Main sections">
         <button class="nav-tab active" role="tab" aria-selected="true" data-tab="itinerary">แผนการเดินทางรายวัน</button>
         <button class="nav-tab" role="tab" aria-selected="false" data-tab="restaurants">ร้านอาหารแนะนำ</button>
+        <button class="nav-tab" role="tab" aria-selected="false" data-tab="photos">📷 รูปของฉัน</button>
       </nav>
     </div>
   </header>
@@ -731,6 +732,21 @@
 
       <div id="day-pills" class="day-pills" role="tablist" aria-label="Select day"></div>
       <div id="itinerary-list"></div>
+    </section>
+
+    <!-- TAB 3: MY PHOTOS -->
+    <section id="view-photos" class="view-panel" role="tabpanel">
+      <div class="card">
+        <h2 class="card-title">รูปของฉัน (อัปโหลดเข้า Google Drive)</h2>
+        <div class="infographic-controls">
+          <span class="infographic-label"><span class="photo-count" id="count-general"></span></span>
+          <div class="upload-actions">
+            <input type="file" accept="image/*,video/*" multiple class="hidden-file-input" id="file-general" data-day="general">
+            <button type="button" class="btn-sm upload-trigger" data-target="file-general">+ อัปโหลดรูป</button>
+          </div>
+        </div>
+        <div class="photo-grid" id="gallery-general"></div>
+      </div>
     </section>
 
     <!-- TAB 2: RESTAURANTS -->
@@ -1005,7 +1021,7 @@
         .from("trip_photos").select("id, day_id, file_id, created_at").order("created_at", { ascending: true });
       if (error) { console.error("โหลดรูปไม่สำเร็จ:", error.message); return; }
       (data || []).forEach((r) => {
-        (myPhotos[r.day_id] = myPhotos[r.day_id] || []).push({ key: "db" + r.id, fileId: r.file_id, state: "done" });
+        (myPhotos.general = myPhotos.general || []).push({ key: "db" + r.id, fileId: r.file_id, state: "done" });
       });
       Object.keys(myPhotos).forEach(renderGallery);
     }
@@ -1145,17 +1161,6 @@
               <img src="${escapeHtml(dayImages[day.id])}" alt="Infographic ${escapeHtml(day.date)}" data-zoom="${escapeHtml(dayImages[day.id])}" onerror="this.parentNode.remove()">
             </div>` : ""}
 
-            <div class="photos-bar">
-              <div class="infographic-controls">
-                <span class="infographic-label">📷 รูปของฉัน <span class="photo-count" id="count-${escapeHtml(day.id)}"></span></span>
-                <div class="upload-actions">
-                  <input type="file" accept="image/*,video/*" multiple class="hidden-file-input" id="file-${escapeHtml(day.id)}" data-day="${escapeHtml(day.id)}">
-                  <button type="button" class="btn-sm upload-trigger" data-target="file-${escapeHtml(day.id)}">+ อัปโหลดรูป</button>
-                </div>
-              </div>
-              <div class="photo-grid" id="gallery-${escapeHtml(day.id)}"></div>
-            </div>
-
             <div class="timeline-list">
               ${filteredItems.map((item) => `
                 <div class="timeline-item">
@@ -1180,12 +1185,11 @@
         container.innerHTML = `<div class="empty-state">ไม่พบรายการที่ตรงกับเงื่อนไขการค้นหา</div>`;
       } else {
         container.innerHTML = html;
-        daysToShow.forEach((d) => renderGallery(d.id));
       }
     }
 
     // Event delegation for upload & lightbox zoom
-    document.getElementById("itinerary-list").addEventListener("click", (e) => {
+    document.addEventListener("click", (e) => {
       const trigger = e.target.closest(".upload-trigger");
       if (trigger) {
         const input = document.getElementById(trigger.dataset.target);
@@ -1208,7 +1212,7 @@
       }
     });
 
-    document.getElementById("itinerary-list").addEventListener("change", (e) => {
+    document.addEventListener("change", (e) => {
       const input = e.target.closest(".hidden-file-input");
       if (!input || !input.files || !input.files.length) return;
       const files = Array.from(input.files);
@@ -1273,6 +1277,7 @@
     renderDayPills();
     renderItinerary();
     renderRestaurants();
+    renderGallery("general");
     loadMyPhotos();
   </script>
 </body>

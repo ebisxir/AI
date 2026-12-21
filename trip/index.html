@@ -1,0 +1,1277 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Japan Winter Trip 2026–2027 | Itinerary &amp; Backup Guide</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-subtle: #f8fafc;
+      --border: #e2e8f0;
+      --ink: #0f172a;
+      --muted: #475569;
+      --brand: #0f294a;
+      --brand-mid: #1e4976;
+      --brand-light: #eff6ff;
+      --brand-ink: #ffffff;
+      --accent: #2563eb;
+      --walk-bg: #ecfdf5;
+      --walk-border: #a7f3d0;
+      --walk-ink: #065f46;
+      --backup-bg: #fffbeb;
+      --backup-border: #fde68a;
+      --backup-ink: #92400e;
+      --radius: 16px;
+      --radius-sm: 10px;
+      --shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.06), 0 2px 6px -1px rgba(15, 23, 42, 0.04);
+      --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06);
+      --space-1: 4px;
+      --space-2: 8px;
+      --space-3: 12px;
+      --space-4: 16px;
+      --space-6: 24px;
+      --space-8: 32px;
+      --font: "Sarabun", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: var(--font);
+      color: var(--ink);
+      background: var(--bg);
+      background-image: radial-gradient(at 0% 0%, rgba(37, 99, 235, 0.05) 0px, transparent 50%),
+                        radial-gradient(at 100% 0%, rgba(14, 165, 233, 0.05) 0px, transparent 50%);
+      line-height: 1.6;
+      font-size: 15px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Header */
+    .app-header {
+      position: relative;
+      overflow: hidden;
+      background: linear-gradient(135deg, #0b1f3a 0%, #163a66 55%, #1d4e89 100%);
+      color: var(--brand-ink);
+      padding: var(--space-6) var(--space-4) 0;
+      box-shadow: 0 4px 24px rgba(11, 31, 58, 0.18);
+    }
+
+    .app-header::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at 85% 15%, rgba(255, 255, 255, 0.14) 0%, transparent 45%),
+                  radial-gradient(circle at 15% 85%, rgba(56, 189, 248, 0.12) 0%, transparent 40%);
+      pointer-events: none;
+    }
+
+    .header-inner {
+      position: relative;
+      max-width: 1160px;
+      margin: 0 auto;
+    }
+
+    .header-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: var(--space-4);
+      padding-bottom: var(--space-6);
+    }
+
+    .header-title {
+      margin: 0;
+      font-size: clamp(24px, 3.5vw, 34px);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      line-height: 1.2;
+    }
+
+    .header-subtitle {
+      margin: var(--space-1) 0 0;
+      font-size: 14px;
+      color: rgba(255, 255, 255, 0.86);
+      font-weight: 400;
+    }
+
+    .header-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-2);
+    }
+
+    .meta-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.14);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 600;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+    }
+
+    /* Main Navigation Tabs */
+    .nav-tabs {
+      display: flex;
+      gap: var(--space-2);
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .nav-tabs::-webkit-scrollbar { display: none; }
+
+    .nav-tab {
+      font: inherit;
+      font-weight: 600;
+      font-size: 15px;
+      padding: 12px 22px;
+      border: none;
+      background: transparent;
+      color: rgba(255, 255, 255, 0.78);
+      cursor: pointer;
+      border-bottom: 3px solid transparent;
+      white-space: nowrap;
+      transition: color 0.2s, border-color 0.2s, background 0.2s;
+      border-radius: 12px 12px 0 0;
+    }
+
+    .nav-tab:hover {
+      color: #ffffff;
+      background: rgba(255, 255, 255, 0.1);
+    }
+
+    .nav-tab.active {
+      color: #ffffff;
+      border-bottom-color: #fbbf24;
+      background: rgba(255, 255, 255, 0.16);
+    }
+
+    .nav-tab:focus-visible {
+      outline: 2px solid #fbbf24;
+      outline-offset: -2px;
+    }
+
+    /* Container */
+    .container {
+      max-width: 1160px;
+      margin: 0 auto;
+      padding: var(--space-6) var(--space-4) var(--space-8);
+    }
+
+    .view-panel { display: none; }
+    .view-panel.active {
+      display: block;
+      animation: fadeSlide 0.22s ease-out;
+    }
+
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Controls Bar */
+    .controls-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-3);
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: var(--space-4);
+    }
+
+    .search-wrap {
+      position: relative;
+      flex: 1 1 260px;
+      max-width: 440px;
+    }
+
+    .search-input {
+      width: 100%;
+      font: inherit;
+      font-size: 14px;
+      padding: 10px 14px 10px 40px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: var(--surface);
+      color: var(--ink);
+      box-shadow: var(--shadow-sm);
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .search-input:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.12);
+    }
+
+    .search-icon {
+      position: absolute;
+      left: 13px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--muted);
+      pointer-events: none;
+    }
+
+    .toggle-btn {
+      font: inherit;
+      font-size: 14px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 16px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      box-shadow: var(--shadow-sm);
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .toggle-btn:hover {
+      border-color: #cbd5e1;
+      background: var(--surface-subtle);
+      transform: translateY(-1px);
+    }
+
+    .toggle-btn.active {
+      background: var(--backup-bg);
+      border-color: #f59e0b;
+      color: var(--backup-ink);
+      box-shadow: 0 2px 10px rgba(245, 158, 11, 0.16);
+    }
+
+    /* Day Selector Pills */
+    .day-pills {
+      display: flex;
+      gap: var(--space-2);
+      overflow-x: auto;
+      padding: 2px 2px var(--space-3);
+      margin-bottom: var(--space-4);
+      scrollbar-width: thin;
+    }
+
+    .day-pill {
+      font: inherit;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      padding: 10px 16px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      box-shadow: var(--shadow-sm);
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+      min-width: max-content;
+    }
+
+    .day-pill:hover {
+      border-color: var(--accent);
+      background: var(--brand-light);
+      transform: translateY(-1px);
+    }
+
+    .day-pill.active {
+      background: linear-gradient(135deg, var(--brand) 0%, var(--brand-mid) 100%);
+      border-color: var(--brand);
+      color: var(--brand-ink);
+      box-shadow: 0 4px 12px rgba(15, 41, 74, 0.24);
+    }
+
+    .day-pill-date {
+      font-weight: 700;
+      font-size: 14px;
+    }
+
+    .day-pill-area {
+      font-size: 12px;
+      opacity: 0.85;
+    }
+
+    /* Day Card */
+    .day-section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      margin-bottom: var(--space-6);
+      overflow: hidden;
+    }
+
+    .day-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-3);
+      padding: var(--space-4) var(--space-6);
+      background: linear-gradient(to right, #f8fafc, #ffffff);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .day-title-group h2 {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--brand);
+    }
+
+    .day-area-label {
+      font-size: 14px;
+      color: var(--muted);
+      font-weight: 500;
+    }
+
+    /* Infographic Slot */
+    .infographic-bar {
+      padding: var(--space-4) var(--space-6);
+      background: #f8fafc;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .infographic-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-2);
+    }
+
+    .infographic-label {
+      font-size: 13px;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .upload-actions {
+      display: flex;
+      align-items: center;
+      gap: var(--space-2);
+      flex-wrap: wrap;
+    }
+
+    .upload-status {
+      font-size: 13px;
+      font-weight: 500;
+    }
+
+    .upload-status.success { color: #065f46; }
+    .upload-status.error { color: #b91c1c; }
+    .upload-status.loading { color: var(--accent); }
+
+    .btn-sm {
+      font: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 6px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--brand);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s;
+    }
+
+    .btn-sm:hover:not(:disabled) {
+      background: var(--brand-light);
+      border-color: var(--accent);
+    }
+
+    .btn-sm:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .infographic-preview {
+      margin-top: var(--space-3);
+      display: none;
+    }
+
+    .infographic-preview.has-image {
+      display: block;
+    }
+
+    .infographic-preview img {
+      max-width: 100%;
+      max-height: 480px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-sm);
+      cursor: zoom-in;
+      display: block;
+      object-fit: contain;
+      background: #ffffff;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .infographic-preview img:hover {
+      box-shadow: 0 8px 20px rgba(15, 23, 42, 0.1);
+    }
+
+    /* Modern Timeline Items */
+    .timeline-list {
+      padding: var(--space-6);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-4);
+    }
+
+    .timeline-item {
+      position: relative;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: var(--space-2);
+      padding: var(--space-4);
+      border-radius: var(--radius-sm);
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      transition: border-color 0.2s, background 0.2s, box-shadow 0.2s;
+    }
+
+    .timeline-item:hover {
+      background: var(--surface);
+      border-color: #cbd5e1;
+      box-shadow: var(--shadow-sm);
+    }
+
+    @media (min-width: 768px) {
+      .timeline-item {
+        grid-template-columns: 140px 1fr;
+        gap: var(--space-6);
+      }
+    }
+
+    .time-col {
+      font-weight: 700;
+      font-size: 14px;
+      color: var(--brand);
+      font-variant-numeric: tabular-nums;
+      padding-top: 2px;
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+    }
+
+    .time-col::before {
+      content: "";
+      display: inline-block;
+      width: 9px;
+      height: 9px;
+      margin-top: 6px;
+      border-radius: 999px;
+      background: var(--accent);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.16);
+      flex-shrink: 0;
+    }
+
+    .content-col {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-2);
+      min-width: 0;
+    }
+
+    .activity-title {
+      font-weight: 700;
+      font-size: 16px;
+      color: var(--ink);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      background: var(--brand-light);
+      color: var(--brand);
+    }
+
+    .badge-note {
+      background: #e2e8f0;
+      color: var(--muted);
+      font-weight: 500;
+    }
+
+    .callout {
+      padding: 10px 14px;
+      border-radius: var(--radius-sm);
+      font-size: 14px;
+      line-height: 1.5;
+      border: 1px solid transparent;
+    }
+
+    .callout-walk {
+      background: var(--walk-bg);
+      border-color: var(--walk-border);
+      color: var(--walk-ink);
+    }
+
+    .callout-backup {
+      background: var(--backup-bg);
+      border-color: var(--backup-border);
+      color: var(--backup-ink);
+    }
+
+    .remarks-text {
+      font-size: 14px;
+      color: var(--muted);
+      white-space: pre-line;
+    }
+
+    /* Tables (Restaurants) */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: var(--space-6);
+      margin-bottom: var(--space-6);
+    }
+
+    .card-title {
+      margin: 0 0 var(--space-4);
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--brand);
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+    }
+
+    th, td {
+      padding: 12px 14px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+
+    th {
+      background: var(--surface-subtle);
+      color: var(--brand);
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    tbody tr:hover {
+      background: #f8fafc;
+    }
+
+    /* Empty state */
+    .empty-state {
+      text-align: center;
+      padding: var(--space-8) var(--space-4);
+      color: var(--muted);
+      background: var(--surface);
+      border: 1px dashed var(--border);
+      border-radius: var(--radius);
+    }
+
+    /* Lightbox Modal */
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.88);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: var(--space-4);
+      z-index: 1000;
+    }
+
+    .lightbox.open {
+      display: flex;
+    }
+
+    .lightbox img {
+      max-width: 95vw;
+      max-height: 90vh;
+      border-radius: var(--radius-sm);
+      box-shadow: 0 24px 48px rgba(0, 0, 0, 0.45);
+    }
+
+    .lightbox-close {
+      position: absolute;
+      top: 16px;
+      right: 20px;
+      background: rgba(255, 255, 255, 0.16);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      border-radius: 999px;
+      width: 40px;
+      height: 40px;
+      font-size: 22px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.15s;
+    }
+
+    .lightbox-close:hover {
+      background: rgba(255, 255, 255, 0.28);
+    }
+
+    .hidden-file-input {
+      display: none;
+    }
+
+    /* Mobile tweaks */
+    @media (max-width: 639px) {
+      .day-header,
+      .infographic-bar,
+      .timeline-list,
+      .card {
+        padding-left: var(--space-4);
+        padding-right: var(--space-4);
+      }
+      .toggle-btn {
+        width: 100%;
+        justify-content: center;
+      }
+      .search-wrap {
+        max-width: none;
+      }
+    }
+  </style>
+<style data-link-removed-style>a[data-link-removed],a[href*="zPythonSafez"]:not([onclick]){pointer-events:none!important;cursor:default!important;opacity:.6}</style></head>
+<body>
+
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="header-top">
+        <div>
+          <h1 class="header-title">Japan Winter Trip 2026–2027</h1>
+          <p class="header-subtitle">แผนการเดินทางหลัก เวลาเดินเท้า และเส้นทางสำรอง</p>
+        </div>
+        <div class="header-meta">
+          <span class="meta-pill">22 Dec 2026 – 1 Jan 2027</span>
+          <span class="meta-pill">4 Persons</span>
+        </div>
+      </div>
+      <nav class="nav-tabs" role="tablist" aria-label="Main sections">
+        <button class="nav-tab active" role="tab" aria-selected="true" data-tab="itinerary">แผนการเดินทางรายวัน</button>
+        <button class="nav-tab" role="tab" aria-selected="false" data-tab="restaurants">ร้านอาหารแนะนำ</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- TAB 1: ITINERARY -->
+    <section id="view-itinerary" class="view-panel active" role="tabpanel">
+      <div class="controls-bar">
+        <div class="search-wrap">
+          <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          <input id="search-input" class="search-input" type="search" placeholder="ค้นหากิจกรรม, สถานี, เลขจอง, หรือทางเลือกสำรอง...">
+        </div>
+        <button id="backup-only-btn" class="toggle-btn" type="button" aria-pressed="false">
+          <span>แสดงเฉพาะจุดที่มีทางเลือกสำรอง</span>
+        </button>
+      </div>
+
+      <div id="day-pills" class="day-pills" role="tablist" aria-label="Select day"></div>
+      <div id="itinerary-list"></div>
+    </section>
+
+    <!-- TAB 2: RESTAURANTS -->
+    <section id="view-restaurants" class="view-panel" role="tabpanel">
+      <div class="card">
+        <h2 class="card-title">ร้านอาหารแนะนำ (Restaurant Recommendations)</h2>
+        <div class="controls-bar" style="margin-bottom: 16px;">
+          <div class="search-wrap">
+            <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            <input id="rest-search" class="search-input" type="search" placeholder="ค้นหาเมือง หรือชื่อร้านอาหาร...">
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>City</th>
+                <th>Meal / Time</th>
+                <th>Recommended</th>
+                <th>Alternative</th>
+                <th>Specialty &amp; Tips</th>
+              </tr>
+            </thead>
+            <tbody id="restaurants-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="lightbox" class="lightbox" role="dialog" aria-modal="true" aria-label="Image preview">
+    <button id="lightbox-close" class="lightbox-close" type="button" aria-label="Close">&times;</button>
+    <img id="lightbox-img" src="" alt="Day infographic preview">
+  </div>
+
+  <script>
+    // Data from Trip_Itinerary_Japan_Winter_2026_2027_Revised_v2.xlsx
+    const ITINERARY_DAYS = [
+      {
+        id: "dec22",
+        date: "Tue. Dec 22, 2026",
+        shortDate: "22 ธ.ค.",
+        area: "Bangkok",
+        items: [
+          { time: "20:30", activity: "Arrive at Suvarnabhumi International Airport", walk: "", remarks: "", backup: "", note: "" }
+        ]
+      },
+      {
+        id: "dec23",
+        date: "Wed. Dec 23, 2026",
+        shortDate: "23 ธ.ค.",
+        area: "Nagoya -> Takayama",
+        items: [
+          { time: "00:05 - 07:30", activity: "TG644: Bangkok - Nagoya", walk: "", remarks: "", backup: "", note: "" },
+          { time: "07:30 - 09:00", activity: "Immigration and luggage pickup", walk: "เดินไป Access Plaza / สถานี Meitetsu ~5-10 นาที", remarks: "ซื้อ Base ticket (~980 JPY/คน) หรือใช้บัตร IC (Suica/ICOCA)", backup: "", note: "เพิ่มเวลาเดินไปสถานี" },
+          { time: "09:47 - 10:25", activity: "[Train] Central Japan International Airport - Meitetsu Nagoya", walk: "นั่งรถไฟ 38 นาที + เดินไป Meitetsu Bus Center (ชั้น 3/4) ~10-12 นาที", remarks: "Purchase No: 845-192-07 | Car 1, Seats 12A-12D (4 seats)\n*Need to buy base ticket (~980 JPY/person)", backup: "หากตกรอบ: ขึ้น Meitetsu รอบถัดไป (ออกทุก 10-15 นาที) ตู้ธรรมดาจ่ายเฉพาะ Base fare ~980 JPY หรือซื้อ μ-ticket ใหม่หน้างาน", note: "เพิ่มเวลาเดินต่อรถบัส + ทางเลือกสำรอง" },
+          { time: "11:30 - 14:20", activity: "[Bus] Meitetsu Bus Center (Nagoya) - Takayama Nohi Bus Center", walk: "นั่งรถบัส 2 ชม. 50 นาที", remarks: "Res No: 190337641 | Bus 13311 | Seats 3C, 3D, 4C, 4D", backup: "หากตกรถบัสหรือหิมะตกหนักทางด่วนปิด: เดินไปสถานี JR Nagoya (ติดกัน) ขึ้นรถไฟ JR Limited Express Hida (ออกทุก 1-2 ชม. ใช้เวลา ~2 ชม. 25 นาที)", note: "เพิ่มทางเลือกสำรอง" },
+          { time: "14:20 - 14:40", activity: "Walk to Hotel & Leave luggage at Hotel and Spa Gift Takayama", walk: "เดินจาก Nohi Bus Center ~5-7 นาที (400 ม.)", remarks: "เผื่อเวลาเดินลากกระเป๋า 4 คนบนทางเดินหน้าหนาว", backup: "", note: "ปรับเวลาจาก 14:25 เป็น 14:20-14:40 (เผื่อเดิน)" },
+          { time: "14:40 - 15:40", activity: "Light Late Lunch: Menya Shirakawa (麺屋しらかわ) หรือสำรอง Kajibashi Ramen", walk: "เดินจากโรงแรม ~6-10 นาที", remarks: "Walk-in only (Menya Shirakawa คิวยาวและอาจปิดเร็วถ้าซุปหมด)", backup: "", note: "ขยับเวลาตามระยะเดิน" },
+          { time: "15:40 - 16:45", activity: "Sanmachi Suji (Old Town) & Nakabashi Bridge (Sunset ~16:40)", walk: "เดินเชื่อมจากร้านอาหาร ~5-10 นาที", remarks: "Try Hida Beef Nigiri | รีบเดินก่อนร้านค้าทยอยปิด 16:30-17:00", backup: "", note: "" },
+          { time: "16:45 - 17:05", activity: "ส่งตัวแทนไปรับบัตรคิวร้าน Hidagyu Maruaki", walk: "เดินจาก Sanmachi Suji ~10 นาที", remarks: "Walk-in only (คิวยาวมาก แนะนำรับคิวก่อน)", backup: "", note: "เพิ่มเวลาเดิน" },
+          { time: "18:00 - 19:30", activity: "Dinner at Hidagyu Maruaki (6 Chome-8 Tenmanmachi)", walk: "เดินกลับโรงแรม ~5 นาที", remarks: "Walk-in only | Close 20:30", backup: "", note: "" },
+          { time: "19:35+", activity: "Check-in / Relax / Hotel Onsen", walk: "", remarks: "ยกเลิก Takayama Castle & Hida Kokubunji ช่วงกลางคืน (มืด/วัดปิด 16:00)", backup: "", note: "ย้ายไปเที่ยวกลางวันวันที่ 24 ธ.ค. แทน" }
+        ]
+      },
+      {
+        id: "dec24",
+        date: "Thu. Dec 24, 2026",
+        shortDate: "24 ธ.ค.",
+        area: "Shirakawa-go & Takayama",
+        items: [
+          { time: "07:00 - 07:15", activity: "Walk to Takayama Nohi Bus Center", walk: "เดินจากโรงแรม ~5-7 นาที", remarks: "ควรถึงท่ารถก่อนรถออกอย่างน้อย 10 นาที", backup: "", note: "เพิ่มเวลาเดินตอนเช้า" },
+          { time: "07:20 - 08:10", activity: "[Bus] Takayama Nohi Bus Center - Shirakawa-go (Ogimachi)", walk: "นั่งรถบัส 50 นาที", remarks: "Res No: 12072057261 | Seats 8D, 8C, 9D, 9C", backup: "หากตกรอบ/หิมะตก: ติดต่อเคาน์เตอร์ Nohi Bus ขอเลื่อนรอบ (บางรอบเป็น Non-reserved) หรือเหมา Taxi (~50 นาที, ~15,000-20,000 JPY/เที่ยว หาร 4 คน)", note: "เพิ่มทางเลือกสำรอง" },
+          { time: "08:10 - 11:25", activity: "Shirakawa-go: Tenshukaku Observatory, Ogimachi Village, Wada House, Myozenji Temple", walk: "เดินขึ้นจุดชมวิว ~15-20 นาที (หรือรถ Shuttle ~5 นาที) + เดินกลับท่ารถ ~10-15 นาที", remarks: "Try Hida Beef Croquette & Gohei Mochi | ควรกลับมาถึงท่ารถภายใน 11:25", backup: "", note: "เพิ่มเวลาเดินในหมู่บ้านและเผื่อเดินกลับท่ารถ" },
+          { time: "11:40 - 12:30", activity: "[Bus] Shirakawa-go (Ogimachi) - Takayama Nohi Bus Center", walk: "นั่งรถบัส 50 นาที", remarks: "Res No: 12072057691 | Seats 3A, 4C, 4B, 4A", backup: "ติดต่อเคาน์เตอร์ท่ารถ Shirakawa-go เพื่อขอเลื่อนรอบถัดไป หรือเรียก Taxi กลับ Takayama", note: "เพิ่มทางเลือกสำรอง" },
+          { time: "12:30 - 14:00", activity: "Lunch in Takayama: Aji no Yohei (味の与平) หรือ Center4 Hamburgers", walk: "เดินจากท่ารถ ~12-15 นาที", remarks: "Aji no Yohei (เนื้อฮิดะในโรงเหล้าเก่า) / Center4 (เบอร์เกอร์เนื้อฮิดะ)", backup: "", note: "เพิ่มเวลาเดิน" },
+          { time: "14:00 - 15:15", activity: "Sightseeing: Hida Kokubunji Temple & Takayama Castle (Shiroyama Park)", walk: "เดินไปวัด ~7 นาที + เดินขึ้น Shiroyama Park ~15 นาที", remarks: "ย้ายมาจากคืนวันที่ 23 ธ.ค. เพื่อความปลอดภัยและทันวัดเปิด", backup: "", note: "เพิ่มเวลาเดิน" },
+          { time: "15:15 - 17:00", activity: "Hida no Sato (Hida Folk Village)", walk: "นั่ง Taxi จาก Shiroyama Park ~10 นาที (สะดวกสุด) หรือ Sarubobo Bus จากสถานี ~10 นาที", remarks: "เผื่อเวลาเดินทางไป-กลับ ~20 นาที", backup: "ใช้ Taxi ไป-กลับ (หาร 4 คนคุ้มและประหยัดเวลากว่ารอรถบัส)", note: "เพิ่มเวลาเดินทาง" },
+          { time: "17:00 - 18:00", activity: "Return to Hotel & Get Queue for Dinner", walk: "Taxi กลับโรงแรม ~5-10 นาที + เดินไป Ajikura ~3 นาที", remarks: "Ajikura ควรส่งคนไปรับคิว 17:00 | Le Midi เดิน ~10 นาที (ต้องจอง)", backup: "", note: "เพิ่มเวลาเดินทางและรับคิว" },
+          { time: "18:00", activity: "Christmas Eve Dinner: Ajikura Tengoku (味蔵天国) หรือ Le Midi (ル・ミディ)", walk: "เดินจากโรงแรม ~3-10 นาที", remarks: "Ajikura (ปิ้งย่างเนื้อฮิดะ) / Le Midi (อาหารฝรั่งเศส)", backup: "", note: "" }
+        ]
+      },
+      {
+        id: "dec25",
+        date: "Fri. Dec 25, 2026",
+        shortDate: "25 ธ.ค.",
+        area: "Takayama -> Matsumoto -> Hakuba",
+        items: [
+          { time: "07:15 - 07:35", activity: "Check out & Walk to Takayama Nohi Bus Center", walk: "เดินลากกระเป๋า ~7-10 นาที", remarks: "ควรถึงท่ารถอย่างช้า 07:35", backup: "", note: "ปรับเวลาเช็คเอาท์และเพิ่มเวลาเดิน" },
+          { time: "07:50 - 10:23", activity: "[Bus] Takayama - Matsumoto", walk: "นั่งรถบัส 2 ชม. 33 นาที + เดินไปสถานี JR Matsumoto ~5 นาที", remarks: "Res No: 12072057691 | Seats 9A, 9B, 9C, 9D", backup: "หากถนนสาย 158/อุโมงค์ Abo ปิดจากหิมะ: นั่ง JR Hida ไป Toyama -> Hokuriku Shinkansen ไป Nagano -> Alpico Bus ตรงเข้า Hakuba (~1 ชม. 15 นาที)", note: "เพิ่มเวลาเดินต่อสถานี + ทางเลือกสำรอง" },
+          { time: "10:35 - 11:05", activity: "Pick up Reserved Train Tickets (หรือซื้อตั๋วแยกหากคืน JR East Pass)", walk: "อยู่ภายในสถานี JR Matsumoto", remarks: "ตรวจสอบเรื่อง JR East Pass*", backup: "", note: "ปรับเวลาให้สอดคล้องกับการเดิน" },
+          { time: "11:05 - 12:35", activity: "Lunch at Matsumoto: Matsumoto Karaage Center (MIDORI) หรือ Sobakiri Miyota", walk: "เดิน ~3-5 นาทีจากสถานี (เดินไปชานชาลาภายใน 12:45)", remarks: "กินมื้อเที่ยงที่ Matsumoto ให้เรียบร้อย เพราะไปถึง Hakuba 14:10 ร้านโซบะจะปิด", backup: "", note: "เพิ่มเวลาเดินไปชานชาลา" },
+          { time: "13:03 - 14:10", activity: "[Train] Matsumoto - Hakuba (Azusa 83)", walk: "นั่งรถไฟ 1 ชม. 7 นาที", remarks: "Res No: E72774 | Car 7, Seats 1A, 1B, 1C, 1D", backup: "หากตกรถไฟ Azusa 83: ขึ้นรถไฟท้องถิ่น JR Oito Line (ออกทุก ~1 ชม. อาจต้องเปลี่ยนขบวนที่ Shinano-Omachi) หรือไป Nagano แล้วต่อรถบัสเข้า Hakuba", note: "เพิ่มทางเลือกสำรอง" },
+          { time: "14:15 - 14:35", activity: "Take taxi and check in at Hotel Oak Forest Hakuba", walk: "นั่ง Taxi ~10 นาที (~3.5 กม. ห้ามเดินเพราะไกล ~45 นาทีในหิมะ)", remarks: "เรียก Taxi หน้าสถานี Hakuba", backup: "", note: "เพิ่มระยะเวลาเดินทางจริง" },
+          { time: "17:45 - 18:00", activity: "Christmas Dinner: Hie Izakaya หรือ Mimi's Restaurant & Bar (Echoland)", walk: "เดินจากโรงแรม ~5-10 นาที (ทางหิมะ)", remarks: "อยู่ใกล้โซนโรงแรม บรรยากาศดี *ควรจองล่วงหน้าสำหรับคืนคริสต์มาส", backup: "", note: "เพิ่มเวลาเดิน" }
+        ]
+      },
+      {
+        id: "dec26",
+        date: "Sat. Dec 26, 2026",
+        shortDate: "26 ธ.ค.",
+        area: "Hakuba",
+        items: [
+          { time: "08:30 - 12:00", activity: "Hakuba Mountain Harbor - The City Bakery (Iwatake)", walk: "นั่ง Shuttle Bus / Taxi จากโรงแรม ~15-20 นาที + เดินขึ้นกระเช้า", remarks: "เช็กสภาพอากาศ/กระเช้าตอนเช้าก่อนออกเดินทาง", backup: "หาก Shuttle Bus คิวยาว/เต็ม ให้เรียก Taxi (หาร 4 คนสะดวกกว่า)", note: "เพิ่มเวลาเดินทางจากโรงแรม" },
+          { time: "12:00 - 15:30", activity: "Usagidaira Terrace (Happo-One Gondola)", walk: "นั่ง Shuttle Bus / Taxi ข้ามเขาจาก Iwatake ~15-20 นาที + เดินไปสถานีกระเช้า", remarks: "อยู่คนละเขากับ Iwatake เผื่อเวลาเดินทางข้ามเขา", backup: "เรียก Taxi ข้ามเขาระหว่าง Iwatake <-> Happo-One", note: "เพิ่มเวลาเดินทางข้ามเขา" },
+          { time: "17:40 - 18:00", activity: "Dinner at Ohyokkuri Happo Honten", walk: "นั่ง Taxi ~5-10 นาที (หรือเดินในหิมะ ~20-25 นาที)", remarks: "ร้านอาหารพื้นเมืองนากาโนะในอาคารเก่าแก่", backup: "", note: "เพิ่มเวลาเดินทาง" }
+        ]
+      },
+      {
+        id: "dec27",
+        date: "Sun. Dec 27, 2026",
+        shortDate: "27 ธ.ค.",
+        area: "Hakuba -> Norikura Kogen",
+        items: [
+          { time: "10:00", activity: "Check out from Hotel Oak Forest Hakuba & Sightseeing", walk: "", remarks: "", backup: "", note: "" },
+          { time: "12:30 - 12:45", activity: "Arrive at Hakuba Station", walk: "นั่ง Taxi จากโรงแรม/Echoland ~10 นาที", remarks: "เผื่อเวลาซื้อตั๋ว/เข้าห้องน้ำก่อนขึ้นรถไฟ", backup: "", note: "เพิ่มเวลาเดินทาง" },
+          { time: "13:43 - 14:47", activity: "[Train] Hakuba - Matsumoto (Azusa 38)", walk: "นั่งรถไฟ 1 ชม. 4 นาที", remarks: "Res No: E72774 | Car 6, Seats 1A, 1B, 1C, 1D", backup: "หากตกรถไฟ: นั่ง JR Oito Line รอบถัดไป (แต่อาจไม่ทันรถไฟไป Shin-shimashima รอบสุดท้าย 16:44 ต้องเหมา Taxi จาก Matsumoto แทน)", note: "เพิ่มทางเลือกสำรอง" },
+          { time: "14:50 - 16:25", activity: "Buy food & supplies at Matsumoto for Raicho Onsen Inn", walk: "เดินซื้อของในตึก MIDORI / Alpico Plaza (~3-5 นาที) + เดินไปชานชาลา 7 ภายใน 16:30", remarks: "*ซื้อเผื่อทั้งมื้อเย็นวันที่ 27 และมื้อเที่ยง/เย็นวันที่ 28 (แถว Norikura ร้านเปิดน้อยมาก) | รถไฟ 16:44 เป็นรอบสุดท้ายที่ต่อรถบัสได้!", backup: "", note: "ตรวจสอบตารางฤดูหนาว 2026-27 แล้ว: รอบ 16:44 เป็นรอบสุดท้าย" },
+          { time: "16:44 - 17:15", activity: "[Train] Matsumoto - Shin-shimashima (Alpico Kamikochi Line)", walk: "นั่งรถไฟ 31 นาที (ชานชาลา 7)", remarks: "Pay cash at station (710 JPY/person) | ตารางฤดูหนาว 2026-27 ยืนยันรอบ 16:44-17:15", backup: "หากพลาดรถไฟ 16:44: ไม่มีรถสาธารณะต่อแล้ว ต้องเรียก Taxi จากสถานี Matsumoto ตรงไป Norikura Kogen (~1 ชม. 15 นาที)", note: "ยืนยันตารางจริง + เพิ่มทางเลือกสำรอง" },
+          { time: "17:25 - 18:12", activity: "[Bus] Shin-shimashima - Norikura Kogen Tourist Info Center", walk: "เวลาต่อรถ 10 นาที (เดินจากชานชาลาไปป้ายรถเมล์หน้าสถานี ~1-2 นาที) + นั่งรถบัส 47 นาที", remarks: "เตรียมเงินสด (1,350 JPY/คน) ให้พร้อม | ตารางฤดูหนาว 2026-27 ยืนยันรอบ 17:25 (เป็นรอบสุดท้ายของวัน)", backup: "หากตกรถบัส 17:25: ให้เจ้าหน้าที่สถานีเรียก Alpico Taxi ตรงไป Raicho Onsen Inn (~45-50 นาที) และโทรแจ้งโรงแรมทันที", note: "ยืนยันตารางจริง + เพิ่มทางเลือกสำรอง" },
+          { time: "18:12 - 18:30", activity: "Walk to Raicho Onsen Inn & Check in", walk: "เดินจากป้ายรถเมล์ในหิมะพร้อมกระเป๋า ~7-10 นาที (~500 ม.)", remarks: "*ตรวจสอบหมายเหตุใบจอง '5th person' กับทางโรงแรม", backup: "", note: "เพิ่มเวลาเดินในหิมะ" }
+        ]
+      },
+      {
+        id: "dec28",
+        date: "Mon. Dec 28, 2026",
+        shortDate: "28 ธ.ค.",
+        area: "Kamikochi & Norikura",
+        items: [
+          { time: "07:00 - 12:30", activity: "Kamikochi Snowshoe Hiking Tour (Taisho Pond & Tashiro Pond)", walk: "รถทัวร์รับ-ส่งที่ Raicho", remarks: "Depart 07:00 -> Nakanoyu Gate 07:40 -> Taisho Pond 09:30 -> Return 12:30", backup: "", note: "" },
+          { time: "12:30 - 17:00", activity: "Lunch / Rest / Onsen / Early Light Dinner", walk: "", remarks: "ทัวร์เช้า+เย็นใช้พลังงานสูงมาก ควรพักผ่อนและแช่ออนเซ็นให้เต็มที่", backup: "", note: "" },
+          { time: "17:00 - 19:30", activity: "Night Snowshoe Hiking Tour (Zengoro Falls)", walk: "รถทัวร์รับ-ส่งที่ Raicho", remarks: "Depart 17:00 -> Zengoro Falls 18:00 -> Return 19:30", backup: "", note: "" }
+        ]
+      },
+      {
+        id: "dec29",
+        date: "Tue. Dec 29, 2026",
+        shortDate: "29 ธ.ค.",
+        area: "Norikura -> Nagano",
+        items: [
+          { time: "09:45 - 10:00", activity: "Check out from Raicho Onsen Inn & Walk to Bus Stop", walk: "เดินลากกระเป๋าในหิมะ ~7-10 นาที", remarks: "ควรถึงป้าย Tourist Info Center ก่อน 10:05", backup: "", note: "เพิ่มเวลาเดินในหิมะ" },
+          { time: "10:14 - 11:13", activity: "[Bus] Norikura Kogen Tourist Info Center - Shin-shimashima", walk: "นั่งรถบัส 59 นาที", remarks: "Pay cash (1,350 JPY/person) | ตารางฤดูหนาว 2026-27 ยืนยันถึง 11:13", backup: "หากตกรอบ 10:14: รอบถัดไปคือ 12:18 (ถึง Matsumoto 13:56 ซึ่งจะไม่ทัน Shinano 9) หรือเรียก Taxi ไป Shin-shimashima", note: "ยืนยันตารางจริง + เพิ่มทางเลือกสำรอง" },
+          { time: "11:28 - 11:57", activity: "[Train] Shin-shimashima - Matsumoto", walk: "เวลาต่อรถ 15 นาที (เดิน ~1-2 นาที) + นั่งรถไฟ 29 นาที", remarks: "Pay cash (710 JPY/person) | ตารางฤดูหนาว 2026-27 ยืนยันถึง 11:57", backup: "หากพลาดรอบ 11:28: มีรถไฟออกทุก 30-60 นาที ยังมีเวลาพักที่ Matsumoto กว่า 1 ชม. ก่อนขึ้น Shinano 9", note: "ยืนยันตารางจริง + เพิ่มทางเลือกสำรอง" },
+          { time: "12:00 - 12:55", activity: "Free time / Light Lunch at Matsumoto Station", walk: "เดินไปชานชาลา JR ภายใน 12:55", remarks: "มีเวลาพัก ~1 ชม. ก่อนขึ้น Shinano 9", backup: "", note: "เพิ่มช่วงเวลาพัก/เดินต่อรถ" },
+          { time: "13:08 - 13:59", activity: "[Train] Matsumoto - Nagano (Shinano 9)", walk: "นั่งรถไฟ 51 นาที", remarks: "Res No: E72774 | Car 6, Seats 1A, 1B, 2A, 2B", backup: "หากพลาด Shinano 9: ขึ้น JR Shinano รอบถัดไป (ออกทุก ~1 ชม.) หรือรถไฟท้องถิ่น JR Shinonoi Line (~1 ชม. 20 นาที)", note: "เพิ่มทางเลือกสำรอง" },
+          { time: "14:00 - 14:20", activity: "Walk to Hotel & Check in / Leave luggage at Sotetsu Fresa Inn Nagano-Zenkojiguchi", walk: "เดินจากสถานี Nagano (ทางออก Zenkoji) ~3-5 นาที (~200 ม.)", remarks: "", backup: "", note: "ปรับเวลาให้สอดคล้องกับการเดินจริง" },
+          { time: "15:00+", activity: "Shopping & Dinner at MIDORI Nagano: Kusabue (โซบะซอสวอลนัท) หรือ Meijitei (ข้าวหมูทอดซอส)", walk: "เดินกลับไปสถานี Nagano ~3-5 นาที", remarks: "อยู่ในสถานี Nagano ใกล้โรงแรมมาก", backup: "", note: "" }
+        ]
+      },
+      {
+        id: "dec30",
+        date: "Wed. Dec 30, 2026",
+        shortDate: "30 ธ.ค.",
+        area: "Nagano (One-day Trip)",
+        items: [
+          { time: "08:00 - 19:00", activity: "Private Day Trip: Jigokudani Monkey Park -> Shibu Onsen -> Obuse -> Zenko-ji Temple", walk: "รถรับ-ส่งถึงโรงแรม | *หมายเหตุ: Jigokudani ต้องเดินเท้าบนทางหิมะไป-กลับ ~30-40 นาที/เที่ยว", remarks: "*ตัด Matsushiro Castle และ Kamakura Snow Dome ออก (Snow Dome มักเปิดปลาย ม.ค. และเวลาจะแน่นเกินไป)", backup: "", note: "เพิ่มหมายเหตุเวลาเดินเท้าเข้าสวนลิง" }
+        ]
+      },
+      {
+        id: "dec31",
+        date: "Thu. Dec 31, 2026",
+        shortDate: "31 ธ.ค.",
+        area: "Nagano -> Nagoya",
+        items: [
+          { time: "08:15 - 08:45", activity: "Check out & Walk to JR Nagano Station", walk: "เดินจากโรงแรม ~3-5 นาที", remarks: "ควรถึงชานชาลา JR ก่อน 08:45", backup: "", note: "ปรับเวลาเช็คเอาท์และเพิ่มเวลาเดิน" },
+          { time: "09:01 - 12:01", activity: "[Train] Nagano - Nagoya (JR Shinano)", walk: "นั่งรถไฟ 3 ชม.", remarks: "", backup: "หาก JR Shinano หยุดวิ่งจากหิมะ: นั่ง Hokuriku Shinkansen ไป Tokyo -> Tokaido Shinkansen ไป Nagoya (~3.5 ชม. เสถียรสุด) หรืออ้อมทาง Tsuruga / รถบัสทางไกล (~4.5 ชม.)", note: "เพิ่มทางเลือกสำรอง" },
+          { time: "12:01 - 12:25", activity: "Walk to Hotel & Leave luggage at Sanco Inn Nagoya Shinkansen-guchi Annex", walk: "เดินจากทางออก Taiko-dori / Shinkansen ~3-5 นาที (~250 ม.)", remarks: "", backup: "", note: "เพิ่มเวลาเดิน" },
+          { time: "12:25 - 14:00", activity: "Lunch: Maruya Honten (Meieki) หรือ Yabaton (Esca)", walk: "เดินจากโรงแรม ~3-8 นาที", remarks: "ของดีนาโกย่าใกล้สถานี", backup: "", note: "" },
+          { time: "14:00 - 18:00", activity: "Shopping (เริ่มช้อปเร็วขึ้นเพราะวันสิ้นปีห้างปิดเร็ว ~18:00)", walk: "Check-in โรงแรมได้ตั้งแต่ 15:00", remarks: "เตือนวันสิ้นปีห้างปิดเร็ว", backup: "", note: "" },
+          { time: "18:30 - 19:00", activity: "Travel to Sakae & Reserved Dinner: Shabu Shabu Onyasai Nagoya Sakae ten", walk: "รถไฟใต้ดินสาย Higashiyama (~5 นาที) + เดิน/รอรถ ~15-20 นาที", remarks: "System usage fee: 1,760 JPY / 4 persons (Paid by Bee)", backup: "หากรถไฟใต้ดินแน่นมากในคืนสิ้นปี: เรียก Taxi จากหน้าโรงแรมไป Sakae (~10-15 นาที)", note: "เพิ่มเวลาเดินทางไปร้านอาหาร" }
+        ]
+      },
+      {
+        id: "jan1",
+        date: "Fri. Jan 1, 2027",
+        shortDate: "1 ม.ค.",
+        area: "Nagoya -> Bangkok",
+        items: [
+          { time: "07:00 - 07:15", activity: "Check out & Walk to Meitetsu Nagoya Station", walk: "เดินลากกระเป๋าข้ามจากฝั่ง Shinkansen ไปสถานี Meitetsu ~8-10 นาที", remarks: "*สำคัญ: 1 ม.ค. รถไฟวิ่งตามตารางวันหยุด (Holiday Schedule) ให้เช็กรอบรถล่วงหน้า 1 วัน", backup: "", note: "เพิ่มเวลาเดินข้ามฝั่งสถานี + เตือนตารางวันหยุด" },
+          { time: "07:20 - 08:10", activity: "[Train] Meitetsu Nagoya - Chubu Centrair International Airport", walk: "นั่งรถไฟ μ-SKY 28 นาที (หรือ Limited Express 38 นาที) + เดินจาก Access Plaza ไป Terminal 1 ~5-10 นาที", remarks: "ถึงสนามบิน ~08:00-08:10 (เผื่อเวลาเช็คอิน 3 ชม.)", backup: "หากรถไฟมีปัญหา: ขึ้น Centrair Limousine Bus จาก Meitetsu Bus Center หรือเรียก Taxi (~40-50 นาทีผ่านทางด่วน)", note: "เพิ่มเวลาเดินทาง + ทางเลือกสำรอง" },
+          { time: "11:00 - 15:40", activity: "TG645: Nagoya - Bangkok", walk: "", remarks: "", backup: "", note: "" }
+        ]
+      }
+    ];
+
+    const RESTAURANTS = [
+      { date: "Dec 23, 2026", city: "Takayama", meal: "Late Lunch (14:30)", rec: "Menya Shirakawa (麺屋しらかわ)", alt: "Kajibashi Ramen", tips: "ราเมงทาคายาม่า กินเบาๆ เผื่อมื้อเย็น (Menya คิวยาวและอาจปิดเร็วถ้าซุปหมด)" },
+      { date: "Dec 23, 2026", city: "Takayama", meal: "Dinner (18:00)", rec: "Hidagyu Maruaki (丸明)", alt: "-", tips: "ปิ้งย่างเนื้อฮิดะ Walk-in เท่านั้น ควรส่งคนไปรับบัตรคิวตั้งแต่ 16:45-17:00" },
+      { date: "Dec 24, 2026", city: "Takayama", meal: "Lunch (12:30)", rec: "Aji no Yohei (味の与平)", alt: "Center4 Hamburgers", tips: "Aji no Yohei: เนื้อฮิดะในโรงเหล้าเก่าแก่ / Center4: เบอร์เกอร์เนื้อฮิดะชื่อดัง" },
+      { date: "Dec 24, 2026", city: "Takayama", meal: "Dinner - Xmas Eve (18:00)", rec: "Ajikura Tengoku (味蔵天国)", alt: "Le Midi (ル・ミディ)", tips: "Ajikura: ปิ้งย่างเนื้อฮิดะใกล้โรงแรม (รับคิว 17:00) / Le Midi: ฝรั่งเศสเนื้อฮิดะ (ต้องจอง)" },
+      { date: "Dec 25, 2026", city: "Matsumoto", meal: "Lunch (11:00)", rec: "Matsumoto Karaage Center", alt: "Sobakiri Miyota", tips: "กินก่อนขึ้นรถไฟไป Hakuba (Karaage Center อยู่ในตึก MIDORI สถานี Matsumoto)" },
+      { date: "Dec 25, 2026", city: "Hakuba", meal: "Dinner - Xmas (18:00)", rec: "Hie Izakaya", alt: "Mimi's Restaurant & Bar", tips: "อยู่โซน Echoland ใกล้โรงแรม บรรยากาศดีมาก *ควรจองล่วงหน้า" },
+      { date: "Dec 26, 2026", city: "Hakuba", meal: "Dinner (18:00)", rec: "Ohyokkuri Happo Honten", alt: "-", tips: "อาหารพื้นเมืองนากาโนะในบ้านญี่ปุ่นเก่าแก่ (ตามแผนเดิม)" },
+      { date: "Dec 29, 2026", city: "Nagano", meal: "Dinner (18:00)", rec: "Kusabue (草笛) - MIDORI Nagano", alt: "Meijitei (明治亭)", tips: "อยู่ในสถานี Nagano ใกล้โรงแรม (Kusabue โซบะซอสวอลนัท / Meijitei ข้าวหมูทอดซอส)" },
+      { date: "Dec 31, 2026", city: "Nagoya", meal: "Lunch (13:00)", rec: "Maruya Honten (Meieki)", alt: "Yabaton (Esca)", tips: "ของดีนาโกย่าใกล้สถานี (Maruya ข้าวหน้าปลาไหล / Yabaton หมูทอดซอสมิโซะ)" },
+      { date: "Dec 31, 2026", city: "Nagoya", meal: "Dinner - NYE (19:00)", rec: "Shabu Shabu Onyasai (Sakae)", alt: "-", tips: "จองไว้แล้ว (Paid fee by Bee)" }
+    ];
+
+    // ============================================================
+    // 1. ตั้งค่าการเชื่อมต่อ Supabase และ Google Apps Script
+    // ============================================================
+    const SUPABASE_URL = "https://mqzvlpnylxyzfmoerfyx.supabase.co";
+    const SUPABASE_ANON_KEY = "sb_publishable_Za8qNnB9H8jmhwP9yi4Fdw__RwdvWup";
+    const GAS_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbxiipilfEWEQA9fmhdwfAE4ivOaYylvdoDHtZbapl7b9tXpi16AZ9_g7RlYQ6Rn31pK/exec";
+
+    const supabaseClient = window.supabase
+      ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+      : null;
+
+    // State
+    let selectedDayId = "all";
+    let searchQuery = "";
+    let backupOnly = false;
+    const uploadStatuses = {}; // { [dayId]: { text, type } }
+    const dayImages = {
+      dec23: "23-Dec.png",
+      dec24: "24-Dec.png",
+      dec25: "25-Dec.png",
+      dec26: "26-Dec.png",
+      dec27: "27-Dec.png",
+      dec28: "28-Dec.png",
+      dec29: "29-Dec.png",
+      dec30: "30-Dec.png",
+      dec31: "31-Dec.png",
+      jan1: "1-Jan.png"
+    };
+
+    // Helpers
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    // แปลงลิงก์ Google Drive View ให้แสดงผลในแท็ก <img> ได้
+    function formatDriveImageUrl(url) {
+      if (!url) return "";
+      const match = url.match(/\/d\/([a-zA-Z0-9_-]+)/);
+      if (match && match[1]) {
+        return `about:invalid#zPythonSafez`;
+      }
+      return url;
+    }
+
+    // 2. โหลดรูปภาพที่บันทึกไว้จาก Supabase เมื่อเปิดหน้าเว็บ
+    async function loadPhotosFromSupabase() {
+      if (!supabaseClient) return;
+      try {
+        const { data, error } = await supabaseClient
+          .from("day_photos")
+          .select("day_id, photo_url");
+
+        if (error) {
+          console.error("โหลดข้อมูลจาก Supabase ไม่สำเร็จ:", error.message);
+          return;
+        }
+
+        if (data && data.length > 0) {
+          data.forEach((row) => {
+            if (row.day_id && row.photo_url) {
+              dayImages[row.day_id] = formatDriveImageUrl(row.photo_url);
+            }
+          });
+          renderItinerary();
+        }
+      } catch (err) {
+        console.error("เกิดข้อผิดพลาดในการเชื่อมต่อ Supabase:", err);
+      }
+    }
+
+    // 3. อัปโหลดรูปไปยัง Google Drive ผ่าน Google Apps Script และบันทึกลิงก์ลง Supabase
+    async function uploadToGoogleDriveAndSave(file, dayId) {
+      uploadStatuses[dayId] = { text: "กำลังอัปโหลดไปยัง Google Drive...", type: "loading" };
+      renderItinerary();
+
+      try {
+        const base64String = await new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(reader.result);
+          reader.onerror = () => reject(new Error("ไม่สามารถอ่านไฟล์รูปภาพได้"));
+          reader.readAsDataURL(file);
+        });
+
+        const response = await fetch(GAS_WEB_APP_URL, {
+          method: "POST",
+          mode: "cors",
+          headers: { "Content-Type": "text/plain" },
+          body: JSON.stringify({
+            image: base64String,
+            mimeType: file.type,
+            fileName: `trip_${dayId}_${Date.now()}.${(file.type.split("/")[1] || "jpg")}`
+          })
+        });
+
+        const result = await response.json();
+        if (result.status === "success" && result.fileUrl) {
+          const displayUrl = formatDriveImageUrl(result.fileUrl);
+
+          if (supabaseClient) {
+            const { error: dbError } = await supabaseClient
+              .from("day_photos")
+              .upsert(
+                { day_id: dayId, photo_url: result.fileUrl, updated_at: new Date().toISOString() },
+                { onConflict: "day_id" }
+              );
+
+            if (dbError) {
+              console.error("บันทึกลง Supabase ไม่สำเร็จ:", dbError.message);
+              uploadStatuses[dayId] = {
+                text: "อัปโหลดเข้า Drive แล้ว แต่บันทึกลง Supabase ไม่สำเร็จ: " + dbError.message,
+                type: "error"
+              };
+            } else {
+              dayImages[dayId] = displayUrl;
+              uploadStatuses[dayId] = {
+                text: "อัปโหลดเข้า Google Drive และบันทึกลง Supabase เรียบร้อยแล้ว",
+                type: "success"
+              };
+            }
+          } else {
+            dayImages[dayId] = displayUrl;
+            uploadStatuses[dayId] = {
+              text: "อัปโหลดเข้า Google Drive เรียบร้อยแล้ว",
+              type: "success"
+            };
+          }
+        } else {
+          uploadStatuses[dayId] = {
+            text: "อัปโหลดล้มเหลว: " + (result.message || "Unknown error"),
+            type: "error"
+          };
+        }
+      } catch (error) {
+        console.error("เกิดข้อผิดพลาดในการเชื่อมต่อ:", error);
+        uploadStatuses[dayId] = {
+          text: "ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้ กรุณาลองใหม่อีกครั้ง",
+          type: "error"
+        };
+      }
+
+      renderItinerary();
+    }
+
+    // Tab switching
+    document.querySelectorAll(".nav-tab").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".nav-tab").forEach((b) => {
+          b.classList.remove("active");
+          b.setAttribute("aria-selected", "false");
+        });
+        document.querySelectorAll(".view-panel").forEach((p) => p.classList.remove("active"));
+        btn.classList.add("active");
+        btn.setAttribute("aria-selected", "true");
+        document.getElementById("view-" + btn.dataset.tab).classList.add("active");
+      });
+    });
+
+    // Day Pills
+    function renderDayPills() {
+      const container = document.getElementById("day-pills");
+      const allBtn = document.createElement("button");
+      allBtn.type = "button";
+      allBtn.className = "day-pill" + (selectedDayId === "all" ? " active" : "");
+      allBtn.innerHTML = `<span class="day-pill-date">ทุกวัน (All Days)</span><span class="day-pill-area">22 ธ.ค. – 1 ม.ค.</span>`;
+      allBtn.addEventListener("click", () => {
+        selectedDayId = "all";
+        renderDayPills();
+        renderItinerary();
+      });
+      container.innerHTML = "";
+      container.appendChild(allBtn);
+
+      ITINERARY_DAYS.forEach((day) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "day-pill" + (selectedDayId === day.id ? " active" : "");
+        btn.innerHTML = `<span class="day-pill-date">${escapeHtml(day.shortDate)}</span><span class="day-pill-area">${escapeHtml(day.area)}</span>`;
+        btn.addEventListener("click", () => {
+          selectedDayId = day.id;
+          renderDayPills();
+          renderItinerary();
+        });
+        container.appendChild(btn);
+      });
+    }
+
+    // Itinerary rendering
+    function renderItinerary() {
+      const container = document.getElementById("itinerary-list");
+      const q = searchQuery.trim().toLowerCase();
+
+      const daysToShow = ITINERARY_DAYS.filter((d) => selectedDayId === "all" || d.id === selectedDayId);
+      let html = "";
+
+      daysToShow.forEach((day) => {
+        const filteredItems = day.items.filter((item) => {
+          if (backupOnly && !item.backup) return false;
+          if (!q) return true;
+          const haystack = [day.date, day.area, item.time, item.activity, item.walk, item.remarks, item.backup, item.note].join(" ").toLowerCase();
+          return haystack.includes(q);
+        });
+
+        if (filteredItems.length === 0) return;
+
+        const imgUrl = dayImages[day.id] || "";
+        const hasImgClass = imgUrl ? " has-image" : "";
+        const status = uploadStatuses[day.id];
+        const isUploading = status && status.type === "loading";
+
+        html += `
+          <article class="day-section" data-day="${escapeHtml(day.id)}">
+            <div class="day-header">
+              <div class="day-title-group">
+                <h2>${escapeHtml(day.date)}</h2>
+                <div class="day-area-label">${escapeHtml(day.area)}</div>
+              </div>
+              <span class="badge">${filteredItems.length} รายการ</span>
+            </div>
+
+            ${day.id !== "dec22" ? `
+            <div class="infographic-bar">
+              <div class="infographic-controls">
+                <span class="infographic-label">
+                  ภาพอินโฟกราฟิกประจำวัน (อัปโหลดเข้า Google Drive และบันทึกอัตโนมัติ)
+                </span>
+                <div class="upload-actions">
+                  ${status ? `<span class="upload-status ${escapeHtml(status.type)}">${escapeHtml(status.text)}</span>` : ""}
+                  <input type="file" accept="image/*" class="hidden-file-input" id="file-${escapeHtml(day.id)}" data-day="${escapeHtml(day.id)}">
+                  <button type="button" class="btn-sm upload-trigger" data-target="file-${escapeHtml(day.id)}" ${isUploading ? "disabled" : ""}>
+                    ${isUploading ? "กำลังอัปโหลด..." : (imgUrl ? "เปลี่ยนรูปภาพ" : "+ ใส่รูปภาพประจำวัน")}
+                  </button>
+                </div>
+              </div>
+              <div class="infographic-preview${hasImgClass}" id="preview-${escapeHtml(day.id)}">
+                ${imgUrl ? `<img src="${escapeHtml(imgUrl)}" alt="Infographic ${escapeHtml(day.date)}" data-zoom="${escapeHtml(imgUrl)}">` : ""}
+              </div>
+            </div>` : ""}
+
+            <div class="timeline-list">
+              ${filteredItems.map((item) => `
+                <div class="timeline-item">
+                  <div class="time-col">${escapeHtml(item.time)}</div>
+                  <div class="content-col">
+                    <div class="activity-title">
+                      <span>${escapeHtml(item.activity)}</span>
+                      ${item.note ? `<span class="badge badge-note">${escapeHtml(item.note)}</span>` : ""}
+                    </div>
+                    ${item.walk ? `<div class="callout callout-walk"><strong>เดินเท้า / ต่อรถ:</strong> ${escapeHtml(item.walk)}</div>` : ""}
+                    ${item.remarks ? `<div class="remarks-text">${escapeHtml(item.remarks)}</div>` : ""}
+                    ${item.backup ? `<div class="callout callout-backup"><strong>ทางเลือกสำรอง:</strong> ${escapeHtml(item.backup)}</div>` : ""}
+                  </div>
+                </div>
+              `).join("")}
+            </div>
+          </article>
+        `;
+      });
+
+      if (!html) {
+        container.innerHTML = `<div class="empty-state">ไม่พบรายการที่ตรงกับเงื่อนไขการค้นหา</div>`;
+      } else {
+        container.innerHTML = html;
+      }
+    }
+
+    // Event delegation for image upload & lightbox zoom
+    document.getElementById("itinerary-list").addEventListener("click", (e) => {
+      const trigger = e.target.closest(".upload-trigger");
+      if (trigger) {
+        const input = document.getElementById(trigger.dataset.target);
+        if (input) input.click();
+        return;
+      }
+      const zoomImg = e.target.closest("img[data-zoom]");
+      if (zoomImg) {
+        document.getElementById("lightbox-img").src = zoomImg.dataset.zoom;
+        document.getElementById("lightbox").classList.add("open");
+      }
+    });
+
+    document.getElementById("itinerary-list").addEventListener("change", (e) => {
+      const input = e.target.closest(".hidden-file-input");
+      if (!input || !input.files || !input.files[0]) return;
+      const dayId = input.dataset.day;
+      const file = input.files[0];
+
+      // แสดงพรีวิวทันทีในเครื่อง
+      if (dayImages[dayId] && dayImages[dayId].startsWith("blob:")) {
+        URL.revokeObjectURL(dayImages[dayId]);
+      }
+      dayImages[dayId] = URL.createObjectURL(file);
+      renderItinerary();
+
+      // ส่งอัปโหลดจริงไปที่ Google Drive + บันทึกลง Supabase
+      uploadToGoogleDriveAndSave(file, dayId);
+    });
+
+    // Lightbox close
+    document.getElementById("lightbox-close").addEventListener("click", () => {
+      document.getElementById("lightbox").classList.remove("open");
+    });
+    document.getElementById("lightbox").addEventListener("click", (e) => {
+      if (e.target.id === "lightbox") {
+        document.getElementById("lightbox").classList.remove("open");
+      }
+    });
+
+    // Search & Backup filter
+    document.getElementById("search-input").addEventListener("input", (e) => {
+      searchQuery = e.target.value;
+      renderItinerary();
+    });
+
+    document.getElementById("backup-only-btn").addEventListener("click", (e) => {
+      backupOnly = !backupOnly;
+      e.currentTarget.classList.toggle("active", backupOnly);
+      e.currentTarget.setAttribute("aria-pressed", String(backupOnly));
+      renderItinerary();
+    });
+
+    // Restaurants rendering
+    function renderRestaurants(filter = "") {
+      const tbody = document.getElementById("restaurants-tbody");
+      const q = filter.trim().toLowerCase();
+      const rows = RESTAURANTS.filter((r) => {
+        if (!q) return true;
+        return [r.date, r.city, r.meal, r.rec, r.alt, r.tips].join(" ").toLowerCase().includes(q);
+      });
+
+      if (rows.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;color:var(--muted);">ไม่พบร้านอาหารที่ค้นหา</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = rows.map((r) => `
+        <tr>
+          <td style="white-space:nowrap;">${escapeHtml(r.date)}</td>
+          <td><strong>${escapeHtml(r.city)}</strong></td>
+          <td>${escapeHtml(r.meal)}</td>
+          <td><strong>${escapeHtml(r.rec)}</strong></td>
+          <td>${escapeHtml(r.alt)}</td>
+          <td>${escapeHtml(r.tips)}</td>
+        </tr>
+      `).join("");
+    }
+
+    document.getElementById("rest-search").addEventListener("input", (e) => {
+      renderRestaurants(e.target.value);
+    });
+
+    // Init
+    renderDayPills();
+    renderItinerary();
+    renderRestaurants();
+    loadPhotosFromSupabase();
+  </script>
+</body>
+</html>

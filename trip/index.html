@@ -659,6 +659,23 @@
       display: none;
     }
 
+
+    /* Infographic (static png) */
+    .infographic-bar { padding: var(--space-4) var(--space-6); background: #f8fafc; border-bottom: 1px solid var(--border); }
+    .infographic-bar img { max-width: 100%; max-height: 480px; border-radius: var(--radius-sm); border: 1px solid var(--border); box-shadow: var(--shadow-sm); cursor: zoom-in; display: block; object-fit: contain; background: #fff; }
+    /* My photos */
+    .photos-bar { padding: var(--space-4) var(--space-6); border-bottom: 1px solid var(--border); }
+    .photo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 8px; margin-top: var(--space-3); }
+    .photo-cell { position: relative; aspect-ratio: 1 / 1; border-radius: 10px; overflow: hidden; background: #e2e8f0; border: 1px solid var(--border); }
+    .photo-cell img { width: 100%; height: 100%; object-fit: cover; display: block; cursor: zoom-in; }
+    .photo-cell.pending img { opacity: .55; }
+    .photo-badge { position: absolute; left: 6px; bottom: 6px; right: 6px; font-size: 11px; font-weight: 600; padding: 2px 6px; border-radius: 6px; background: rgba(15,23,42,.72); color: #fff; text-align: center; }
+    .photo-badge.error { background: rgba(185,28,28,.9); }
+    .photo-badge.done { background: rgba(6,95,70,.9); }
+    .photo-count { font-size: 13px; color: var(--muted); }
+    .lightbox-orig { position: absolute; bottom: 20px; left: 50%; transform: translateX(-50%); background: rgba(255,255,255,.16); color: #fff; border: 1px solid rgba(255,255,255,.3); border-radius: 999px; padding: 8px 16px; font-size: 14px; text-decoration: none; }
+    @media (max-width: 639px) { .infographic-bar, .photos-bar { padding-left: var(--space-4); padding-right: var(--space-4); } }
+
     /* Mobile tweaks */
     @media (max-width: 639px) {
       .day-header,
@@ -747,7 +764,8 @@
 
   <div id="lightbox" class="lightbox" role="dialog" aria-modal="true" aria-label="Image preview">
     <button id="lightbox-close" class="lightbox-close" type="button" aria-label="Close">&times;</button>
-    <img id="lightbox-img" src="" alt="Day infographic preview">
+    <img id="lightbox-img" src="" alt="Preview">
+    <a id="lightbox-orig" class="lightbox-orig" href="#" target="_blank" rel="noopener" style="display:none">เปิดไฟล์ต้นฉบับใน Google Drive</a>
   </div>
 
   <script>
@@ -928,7 +946,6 @@
     let selectedDayId = "all";
     let searchQuery = "";
     let backupOnly = false;
-    const uploadStatuses = {}; // { [dayId]: { text, type } }
     const dayImages = {
       dec23: "23-Dec.png",
       dec24: "24-Dec.png",
@@ -951,131 +968,105 @@
         .replace(/"/g, "&quot;");
     }
 
-    // แปลงลิงก์ Google Drive View ให้แสดงผลในแท็ก <img> ได้
-    function formatDriveImageUrl(url) {
-      if (!url) return "";
-      const m = url.match(/\/d\/([a-zA-Z0-9_-]+)/) || url.match(/[?&]id=([a-zA-Z0-9_-]+)/);
-      if (m && m[1]) {
-        return "https://drive.google.com/thumbnail?id=" + m[1] + "&sz=w1600";
-      }
-      return url;
+    // ============================================================
+    // รูปของฉัน: อัปโหลดต้นฉบับ (ไม่ย่อ) เข้า Google Drive + เก็บรายการใน Supabase
+    // ============================================================
+    const myPhotos = {}; // { [dayId]: [ {key, fileId, blobUrl, state:'pending'|'done'|'error', msg} ] }
+    const MAX_PARALLEL = 3;
+
+    const thumbUrl = (id, w = 400) => "https://drive.google.com/thumbnail?id=" + id + "&sz=w" + w;
+    const bigUrl = (id) => "https://drive.google.com/thumbnail?id=" + id + "&sz=w2400";
+    const viewUrl = (id) => "https://drive.google.com/file/d/" + id + "/view";
+
+    function renderGallery(dayId) {
+      const el = document.getElementById("gallery-" + dayId);
+      if (!el) return;
+      const list = myPhotos[dayId] || [];
+      const done = list.filter((p) => p.state === "done").length;
+      const pend = list.filter((p) => p.state === "pending").length;
+      const cnt = document.getElementById("count-" + dayId);
+      if (cnt) cnt.textContent = list.length ? `อัปแล้ว ${done} รูป` + (pend ? ` • กำลังอัป ${pend}` : "") : "";
+      el.innerHTML = list.map((p) => {
+        const src = p.fileId ? thumbUrl(p.fileId) : p.blobUrl;
+        const zoom = p.fileId ? bigUrl(p.fileId) : p.blobUrl;
+        const orig = p.fileId ? viewUrl(p.fileId) : "";
+        const badge = p.state === "pending" ? `<span class="photo-badge">กำลังอัป…</span>`
+          : p.state === "error" ? `<span class="photo-badge error">${escapeHtml(p.msg || "ล้มเหลว")}</span>`
+          : `<span class="photo-badge done">✓ อัปแล้ว</span>`;
+        return `<div class="photo-cell ${p.state}" data-key="${escapeHtml(p.key)}">
+          <img src="${escapeHtml(src)}" loading="lazy" data-zoom="${escapeHtml(zoom)}" data-orig="${escapeHtml(orig)}" alt="รูป">
+          ${badge}</div>`;
+      }).join("");
     }
 
-    // ย่อรูปก่อนอัปโหลด (ประหยัดเน็ตมือถือ) — ถ้าย่อไม่ได้ (เช่น HEIC) จะส่งไฟล์เดิม
-    async function compressImage(file, maxSide = 1600, quality = 0.85) {
-      try {
-        const bmp = await createImageBitmap(file);
-        const scale = Math.min(1, maxSide / Math.max(bmp.width, bmp.height));
-        const canvas = document.createElement("canvas");
-        canvas.width = Math.round(bmp.width * scale);
-        canvas.height = Math.round(bmp.height * scale);
-        canvas.getContext("2d").drawImage(bmp, 0, 0, canvas.width, canvas.height);
-        const blob = await new Promise((res) => canvas.toBlob(res, "image/jpeg", quality));
-        return blob || file;
-      } catch (e) {
-        return file;
-      }
-    }
-
-    // 2. โหลดรูปภาพที่บันทึกไว้จาก Supabase เมื่อเปิดหน้าเว็บ
-    async function loadPhotosFromSupabase() {
+    async function loadMyPhotos() {
       if (!supabaseClient) return;
-      try {
-        const { data, error } = await supabaseClient
-          .from("day_photos")
-          .select("day_id, photo_url");
-
-        if (error) {
-          console.error("โหลดข้อมูลจาก Supabase ไม่สำเร็จ:", error.message);
-          return;
-        }
-
-        if (data && data.length > 0) {
-          data.forEach((row) => {
-            if (row.day_id && row.photo_url) {
-              dayImages[row.day_id] = formatDriveImageUrl(row.photo_url);
-            }
-          });
-          renderItinerary();
-        }
-      } catch (err) {
-        console.error("เกิดข้อผิดพลาดในการเชื่อมต่อ Supabase:", err);
-      }
+      const { data, error } = await supabaseClient
+        .from("trip_photos").select("id, day_id, file_id, created_at").order("created_at", { ascending: true });
+      if (error) { console.error("โหลดรูปไม่สำเร็จ:", error.message); return; }
+      (data || []).forEach((r) => {
+        (myPhotos[r.day_id] = myPhotos[r.day_id] || []).push({ key: "db" + r.id, fileId: r.file_id, state: "done" });
+      });
+      Object.keys(myPhotos).forEach(renderGallery);
     }
 
-    // 3. อัปโหลดรูปไปยัง Google Drive ผ่าน Google Apps Script และบันทึกลิงก์ลง Supabase
-    async function uploadToGoogleDriveAndSave(file, dayId) {
-      uploadStatuses[dayId] = { text: "กำลังอัปโหลดไปยัง Google Drive...", type: "loading" };
-      renderItinerary();
+    function fileToBase64(file) {
+      return new Promise((resolve, reject) => {
+        const r = new FileReader();
+        r.onload = () => resolve(String(r.result).split(",")[1]);
+        r.onerror = () => reject(new Error("อ่านไฟล์ไม่ได้"));
+        r.readAsDataURL(file);
+      });
+    }
 
+    async function uploadOne(file, dayId, item) {
       try {
-        const upFile = await compressImage(file);
-        const mime = upFile.type || "image/jpeg";
-        const base64String = await new Promise((resolve, reject) => {
-          const reader = new FileReader();
-          reader.onload = () => resolve(reader.result);
-          reader.onerror = () => reject(new Error("ไม่สามารถอ่านไฟล์รูปภาพได้"));
-          reader.readAsDataURL(upFile);
-        });
-
-        const response = await fetch(GAS_WEB_APP_URL, {
+        const ext = (file.name.split(".").pop() || "jpg").toLowerCase();
+        const res = await fetch(GAS_WEB_APP_URL, {
           method: "POST",
-          mode: "cors",
           headers: { "Content-Type": "text/plain" },
           body: JSON.stringify({
-            image: base64String,
-            mimeType: mime,
-            fileName: `trip_${dayId}_${Date.now()}.${(mime.split("/")[1] || "jpg")}`
+            image: await fileToBase64(file),
+            mimeType: file.type || "image/jpeg",
+            fileName: `trip_${dayId}_${Date.now()}_${file.name || ("photo." + ext)}`
           })
         });
-
-        const result = await response.json();
-        if (result.status === "success" && result.fileUrl) {
-          const displayUrl = formatDriveImageUrl(result.fileUrl);
-
-          if (supabaseClient) {
-            const { error: dbError } = await supabaseClient
-              .from("day_photos")
-              .upsert(
-                { day_id: dayId, photo_url: result.fileUrl, updated_at: new Date().toISOString() },
-                { onConflict: "day_id" }
-              );
-
-            if (dbError) {
-              console.error("บันทึกลง Supabase ไม่สำเร็จ:", dbError.message);
-              uploadStatuses[dayId] = {
-                text: "อัปโหลดเข้า Drive แล้ว แต่บันทึกลง Supabase ไม่สำเร็จ: " + dbError.message,
-                type: "error"
-              };
-            } else {
-              dayImages[dayId] = displayUrl;
-              uploadStatuses[dayId] = {
-                text: "อัปโหลดเข้า Google Drive และบันทึกลง Supabase เรียบร้อยแล้ว",
-                type: "success"
-              };
-            }
-          } else {
-            dayImages[dayId] = displayUrl;
-            uploadStatuses[dayId] = {
-              text: "อัปโหลดเข้า Google Drive เรียบร้อยแล้ว",
-              type: "success"
-            };
-          }
-        } else {
-          uploadStatuses[dayId] = {
-            text: "อัปโหลดล้มเหลว: " + (result.message || "Unknown error"),
-            type: "error"
-          };
+        const out = await res.json();
+        if (out.status !== "success") throw new Error(out.message || "Drive error");
+        const fileId = out.fileId || ((out.fileUrl || "").match(/\/d\/([\w-]+)/) || [])[1];
+        if (!fileId) throw new Error("ไม่ได้รับ file id");
+        if (supabaseClient) {
+          const { error } = await supabaseClient.from("trip_photos").insert({ day_id: dayId, file_id: fileId });
+          if (error) throw new Error("บันทึก DB ไม่ได้: " + error.message);
         }
-      } catch (error) {
-        console.error("เกิดข้อผิดพลาดในการเชื่อมต่อ:", error);
-        uploadStatuses[dayId] = {
-          text: "ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้ กรุณาลองใหม่อีกครั้ง",
-          type: "error"
-        };
+        item.fileId = fileId;
+        item.state = "done";
+        if (item.blobUrl) { URL.revokeObjectURL(item.blobUrl); item.blobUrl = null; }
+      } catch (e) {
+        console.error(e);
+        item.state = "error";
+        item.msg = "ล้มเหลว (แตะเพื่อลองใหม่)";
+        item.file = file;
       }
+      renderGallery(dayId);
+    }
 
-      renderItinerary();
+    async function uploadMany(files, dayId) {
+      const items = files.map((f, i) => {
+        const it = { key: "n" + Date.now() + "_" + i, blobUrl: URL.createObjectURL(f), state: "pending" };
+        (myPhotos[dayId] = myPhotos[dayId] || []).push(it);
+        return { f, it };
+      });
+      renderGallery(dayId);
+      // อัปพร้อมกันทีละ MAX_PARALLEL รูป
+      let idx = 0;
+      const worker = async () => {
+        while (idx < items.length) {
+          const { f, it } = items[idx++];
+          await uploadOne(f, dayId, it);
+        }
+      };
+      await Promise.all(Array.from({ length: Math.min(MAX_PARALLEL, items.length) }, worker));
     }
 
     // Tab switching
@@ -1139,11 +1130,6 @@
 
         if (filteredItems.length === 0) return;
 
-        const imgUrl = dayImages[day.id] || "";
-        const hasImgClass = imgUrl ? " has-image" : "";
-        const status = uploadStatuses[day.id];
-        const isUploading = status && status.type === "loading";
-
         html += `
           <article class="day-section" data-day="${escapeHtml(day.id)}">
             <div class="day-header">
@@ -1154,24 +1140,21 @@
               <span class="badge">${filteredItems.length} รายการ</span>
             </div>
 
-            ${`
+            ${dayImages[day.id] ? `
             <div class="infographic-bar">
+              <img src="${escapeHtml(dayImages[day.id])}" alt="Infographic ${escapeHtml(day.date)}" data-zoom="${escapeHtml(dayImages[day.id])}" onerror="this.parentNode.remove()">
+            </div>` : ""}
+
+            <div class="photos-bar">
               <div class="infographic-controls">
-                <span class="infographic-label">
-                  ภาพอินโฟกราฟิกประจำวัน (อัปโหลดเข้า Google Drive และบันทึกอัตโนมัติ)
-                </span>
+                <span class="infographic-label">📷 รูปของฉัน <span class="photo-count" id="count-${escapeHtml(day.id)}"></span></span>
                 <div class="upload-actions">
-                  ${status ? `<span class="upload-status ${escapeHtml(status.type)}">${escapeHtml(status.text)}</span>` : ""}
-                  <input type="file" accept="image/*" class="hidden-file-input" id="file-${escapeHtml(day.id)}" data-day="${escapeHtml(day.id)}">
-                  <button type="button" class="btn-sm upload-trigger" data-target="file-${escapeHtml(day.id)}" ${isUploading ? "disabled" : ""}>
-                    ${isUploading ? "กำลังอัปโหลด..." : (imgUrl ? "เปลี่ยนรูปภาพ" : "+ ใส่รูปภาพประจำวัน")}
-                  </button>
+                  <input type="file" accept="image/*,video/*" multiple class="hidden-file-input" id="file-${escapeHtml(day.id)}" data-day="${escapeHtml(day.id)}">
+                  <button type="button" class="btn-sm upload-trigger" data-target="file-${escapeHtml(day.id)}">+ อัปโหลดรูป</button>
                 </div>
               </div>
-              <div class="infographic-preview${hasImgClass}" id="preview-${escapeHtml(day.id)}">
-                ${imgUrl ? `<img src="${escapeHtml(imgUrl)}" alt="Infographic ${escapeHtml(day.date)}" data-zoom="${escapeHtml(imgUrl)}" onerror="this.parentNode.classList.remove('has-image');this.remove()">` : ""}
-              </div>
-            </div>`}
+              <div class="photo-grid" id="gallery-${escapeHtml(day.id)}"></div>
+            </div>
 
             <div class="timeline-list">
               ${filteredItems.map((item) => `
@@ -1197,10 +1180,11 @@
         container.innerHTML = `<div class="empty-state">ไม่พบรายการที่ตรงกับเงื่อนไขการค้นหา</div>`;
       } else {
         container.innerHTML = html;
+        daysToShow.forEach((d) => renderGallery(d.id));
       }
     }
 
-    // Event delegation for image upload & lightbox zoom
+    // Event delegation for upload & lightbox zoom
     document.getElementById("itinerary-list").addEventListener("click", (e) => {
       const trigger = e.target.closest(".upload-trigger");
       if (trigger) {
@@ -1208,28 +1192,28 @@
         if (input) input.click();
         return;
       }
+      const cell = e.target.closest(".photo-cell.error");
+      if (cell) {
+        const dayId = cell.closest(".photo-grid").id.replace("gallery-", "");
+        const it = (myPhotos[dayId] || []).find((p) => p.key === cell.dataset.key && p.file);
+        if (it) { it.state = "pending"; renderGallery(dayId); uploadOne(it.file, dayId, it); }
+        return;
+      }
       const zoomImg = e.target.closest("img[data-zoom]");
       if (zoomImg) {
         document.getElementById("lightbox-img").src = zoomImg.dataset.zoom;
+        const a = document.getElementById("lightbox-orig");
+        if (zoomImg.dataset.orig) { a.href = zoomImg.dataset.orig; a.style.display = ""; } else { a.style.display = "none"; }
         document.getElementById("lightbox").classList.add("open");
       }
     });
 
     document.getElementById("itinerary-list").addEventListener("change", (e) => {
       const input = e.target.closest(".hidden-file-input");
-      if (!input || !input.files || !input.files[0]) return;
-      const dayId = input.dataset.day;
-      const file = input.files[0];
-
-      // แสดงพรีวิวทันทีในเครื่อง
-      if (dayImages[dayId] && dayImages[dayId].startsWith("blob:")) {
-        URL.revokeObjectURL(dayImages[dayId]);
-      }
-      dayImages[dayId] = URL.createObjectURL(file);
-      renderItinerary();
-
-      // ส่งอัปโหลดจริงไปที่ Google Drive + บันทึกลง Supabase
-      uploadToGoogleDriveAndSave(file, dayId);
+      if (!input || !input.files || !input.files.length) return;
+      const files = Array.from(input.files);
+      input.value = "";
+      uploadMany(files, input.dataset.day);
     });
 
     // Lightbox close
@@ -1289,7 +1273,7 @@
     renderDayPills();
     renderItinerary();
     renderRestaurants();
-    loadPhotosFromSupabase();
+    loadMyPhotos();
   </script>
 </body>
 </html>

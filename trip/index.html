@@ -712,7 +712,11 @@
     .tt-warn { font-size: 13px; padding: 8px 10px; border-radius: 8px; background: #fffbeb; border: 1px solid #fde68a; color: #92400e; margin: 8px 0; }
     .tt-img { max-width: 100%; border: 1px solid var(--border); border-radius: 8px; cursor: zoom-in; display: block; margin-top: 8px; }
     table.tt td, table.tt th { text-align: center; white-space: nowrap; }
-    table.tt td:first-child { text-align: left; white-space: normal; font-weight: 600; }
+    table.tt td:first-child { text-align: left; white-space: normal; font-weight: 600; position: sticky; left: 0; z-index: 1; min-width: 150px; max-width: 190px; box-shadow: 1px 0 0 var(--border); }
+    table.tt th:first-child { position: sticky; left: 0; z-index: 2; background: var(--surface); min-width: 150px; }
+    .tt-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    table.tt { font-size: 13px; }
+    table.tt th, table.tt td { padding: 8px 10px; }
     .tt-train td:first-child, .tt-train td { background: #f3e6d3; }
     .tt-bus td:first-child { background: #dbe6fa; }
     .tt-transfer td { background: #e3f0dc; font-weight: 600; }
@@ -1387,8 +1391,7 @@
       {
         title: "Takayama → Shirakawago",
         image: "tt-takayama-shirakawago.png",
-        warn: "รูปต้นฉบับถูกตัดทางขวาและด้านล่าง (ตัดต่อจากแถว Maki) จึงถอดเฉพาะส่วนที่เห็นในรูป 11 เที่ยว • ตัวอักษร I / N / H และ R แสดงตามที่ปรากฏในรูป",
-        notes: ["สัญลักษณ์: ↓ = รถผ่านป้ายนี้ (ไม่มีเวลาระบุ) • ว่าง = ไม่มีข้อมูลในรูป"],
+        notes: ["สัญลักษณ์: ↓ = รถผ่านป้ายนี้ (ไม่มีเวลาระบุ)"],
         head: [
           { label: "Operating Company", v: ["I", "N", "N", "N", "N", "H", "N", "H", "H", "N", "H"] },
           { label: "R (ตามที่ปรากฏในรูป)", v: ["R", "R", "R", "", "", "R", "R", "R", "R", "", "R"] }
@@ -1406,8 +1409,7 @@
       {
         title: "Shirakawago → Takayama",
         image: "tt-shirakawago-takayama.png",
-        warn: "รูปต้นฉบับถูกตัดทั้งด้านบน ด้านซ้าย และด้านขวา จึงถอดเฉพาะส่วนที่เห็นครบ 10 เที่ยว (คอลัมน์ซ้ายสุดและขวาสุดที่ถูกตัดครึ่งไม่ได้ถอดเพราะอ่านเวลาไม่ครบ) และไม่เห็นแถวบนสุดของตาราง",
-        notes: ["สัญลักษณ์: ↓ = รถผ่านป้ายนี้ (ไม่มีเวลาระบุ) • (D) = ตามที่ปรากฏในรูป (ช่องไฮไลต์สีเขียว) • ว่าง = ไม่มีข้อมูลในรูป"],
+        notes: ["สัญลักษณ์: ↓ = รถผ่านป้ายนี้ (ไม่มีเวลาระบุ) • (D) = ตามที่ปรากฏในรูป (ช่องไฮไลต์สีเขียว)"],
         rows: [
           { type: "stop", label: "Toyama Station", v: ["", "10:10", "", "", "12:00", "↓", "", "", "", ""] },
           { type: "stop", label: "Kanazawa Station", v: ["9:40", "↓", "11:10", "", "↓", "↓", "", "13:00", "13:20", ""] },
@@ -1426,7 +1428,6 @@
         period: "November 16, 2026 – April 16, 2027 • Operation Date: Daily ทุกเที่ยว",
         image: "tt-matsumoto-norikura.png",
         partial: true,
-        warn: "รูปต้นฉบับถูกตัดที่แถว N-31 Suzuran-ue จึงถอดได้เฉพาะแถวที่เห็นในรูป (ป้ายหลังจากนั้นไม่อยู่ในรูป)",
         rows: [
           { type: "train", label: "【Train】AK-01 Matsumoto Station (dep.)", v: ["7:15", "10:10", "12:09", "13:29", "14:46", "16:44"] },
           { type: "train", label: "【Train】AK-14 Shin-shimashima Station (arr.)", v: ["7:49", "10:40", "12:39", "13:59", "15:17", "17:15"] },
@@ -1445,7 +1446,7 @@
         notes: [
           "Only major stops are listed on this timetable.",
           "(■) = The section between N-32 Norikura Ski Resort and N-33 Kyukamura will operate only between Dec 12, 2026 – Apr 16, 2027.",
-          "สัญลักษณ์: … = ไม่มีรถเที่ยวนั้น • | | = รถไม่จอด/ผ่านป้ายนี้ • ว่าง = ไม่มีข้อมูลในรูป"
+          "สัญลักษณ์: … = ไม่มีรถเที่ยวนั้น • | | = รถไม่จอด/ผ่านป้ายนี้"
         ],
         rows: [
           { type: "bus", label: "【Bus】R-25 Shirahone Onsen (dep.)", v: ["…", "9:50", "…", "…", "15:45", "…"] },
@@ -1475,23 +1476,16 @@
         let body = "";
         if (t.rows) {
           const n = t.rows[0].v.length;
-          const table = `<div class="show-table"><div class="table-wrap"><table class="tt">
+          const table = `<div class="table-wrap tt-wrap"><table class="tt">
             <thead><tr><th>Stop</th>${Array.from({ length: n }, (_, i) => `<th>เที่ยว ${i + 1}</th>`).join("")}</tr></thead>
             <tbody>${(t.head || []).map((r) => `<tr class="tt-head"><td>${escapeHtml(r.label)}</td>${r.v.map((x) => `<td>${escapeHtml(x)}</td>`).join("")}</tr>`).join("")}${t.rows.map((r) => `<tr class="tt-${r.type}"><td>${escapeHtml(r.label)}</td>${r.v.map((x) => `<td${/^\(D\)/.test(x) ? ' class="tt-d"' : ""}>${escapeHtml(x)}</td>`).join("")}</tr>`).join("")}</tbody>
-          </table></div></div>`;
-          const cards = `<div class="show-cards">${Array.from({ length: n }, (_, i) => {
-            const lines = t.rows.filter((r) => isTime(r.v[i]));
-            const heads = (t.head || []).map((h) => h.v[i] ? `${h.label.split(" ")[0] === "R" ? "R" : h.label + ": " + h.v[i]}` : "").filter(Boolean);
-            return `<div class="trip-card"><div class="trip-head">เที่ยวที่ ${i + 1}${heads.length ? ` <span class="tt-meta" style="font-weight:500">(${escapeHtml(heads.join(" • "))})</span>` : ""}</div>${lines.map((r) =>
-              `<div class="trip-line ${r.type}${/^\(D\)/.test(r.v[i]) ? " tt-d" : ""}"><span>${escapeHtml(r.label)}</span><b>${escapeHtml(r.v[i])}</b></div>`).join("")}</div>`;
-          }).join("")}</div>`;
-          body = table + cards;
+          </table></div>`;
+          body = table;
         }
         const img = `<img class="tt-img" src="${escapeHtml(t.image)}" alt="${escapeHtml(t.title)}" data-zoom="${escapeHtml(t.image)}" onerror="this.style.display='none'">`;
         return `<div class="tt-section">
           <h3>${escapeHtml(t.title)}</h3>
           ${t.period ? `<div class="tt-meta">${escapeHtml(t.period)}</div>` : ""}
-          ${t.warn ? `<div class="tt-warn">⚠️ ${escapeHtml(t.warn)}</div>` : ""}
           ${body}
           ${(t.notes || []).map((x) => `<div class="tt-meta">• ${escapeHtml(x)}</div>`).join("")}
           ${t.rows ? `<details class="tt-orig"><summary>ดูรูปต้นฉบับ</summary>${img}</details>` : img}

@@ -672,6 +672,10 @@
     .photo-badge { position: absolute; left: 6px; bottom: 6px; right: 6px; font-size: 11px; font-weight: 600; padding: 2px 6px; border-radius: 6px; background: rgba(15,23,42,.72); color: #fff; text-align: center; }
     .photo-badge.error { background: rgba(185,28,28,.9); }
     .photo-badge.done { background: rgba(6,95,70,.9); }
+    .photo-del { position: absolute; top: 6px; right: 6px; width: 28px; height: 28px; border-radius: 999px; border: 0; background: rgba(15,23,42,.72); color: #fff; font-size: 16px; line-height: 1; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+    .photo-del:hover { background: rgba(185,28,28,.95); }
+    .photo-cell.broken img { display: none; }
+    .photo-cell.broken::before { content: "ไม่พบไฟล์ใน Drive"; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; padding: 8px; font-size: 12px; color: #b91c1c; font-weight: 600; }
     .photo-count { font-size: 13px; color: var(--muted); }
     .lightbox-orig { position: absolute; bottom: 20px; left: 50%; transform: translateX(-50%); background: rgba(255,255,255,.16); color: #fff; border: 1px solid rgba(255,255,255,.3); border-radius: 999px; padding: 8px 16px; font-size: 14px; text-decoration: none; }
     @media (max-width: 639px) { .infographic-bar, .photos-bar { padding-left: var(--space-4); padding-right: var(--space-4); } }
@@ -1010,8 +1014,9 @@
           : p.state === "error" ? `<span class="photo-badge error">${escapeHtml(p.msg || "ล้มเหลว")}</span>`
           : `<span class="photo-badge done">✓ อัปแล้ว</span>`;
         return `<div class="photo-cell ${p.state}" data-key="${escapeHtml(p.key)}">
-          <img src="${escapeHtml(src)}" loading="lazy" data-zoom="${escapeHtml(zoom)}" data-orig="${escapeHtml(orig)}" alt="รูป">
-          ${badge}</div>`;
+          <img src="${escapeHtml(src)}" loading="lazy" data-zoom="${escapeHtml(zoom)}" data-orig="${escapeHtml(orig)}" alt="รูป" onerror="this.parentNode.classList.add('broken')">
+          ${badge}
+          ${p.state !== "pending" ? `<button type="button" class="photo-del" data-key="${escapeHtml(p.key)}" aria-label="ลบรูป">&times;</button>` : ""}</div>`;
       }).join("");
     }
 
@@ -1021,9 +1026,45 @@
         .from("trip_photos").select("id, day_id, file_id, created_at").order("created_at", { ascending: true });
       if (error) { console.error("โหลดรูปไม่สำเร็จ:", error.message); return; }
       (data || []).forEach((r) => {
-        (myPhotos.general = myPhotos.general || []).push({ key: "db" + r.id, fileId: r.file_id, state: "done" });
+        (myPhotos.general = myPhotos.general || []).push({ key: "db" + r.id, dbId: r.id, fileId: r.file_id, state: "done" });
       });
       Object.keys(myPhotos).forEach(renderGallery);
+    }
+
+    async function deletePhoto(dayId, key) {
+      const list = myPhotos[dayId] || [];
+      const it = list.find((p) => p.key === key);
+      if (!it) return;
+      if (!confirm("ลบรูปนี้? (ไฟล์ใน Google Drive จะถูกย้ายไปถังขยะด้วย)")) return;
+      const prev = it.state;
+      it.state = "pending";
+      renderGallery(dayId);
+      try {
+        if (it.fileId) {
+          try {
+            const res = await fetch(GAS_WEB_APP_URL, {
+              method: "POST",
+              headers: { "Content-Type": "text/plain" },
+              body: JSON.stringify({ action: "delete", fileId: it.fileId })
+            });
+            const out = await res.json();
+            // ถ้าไฟล์ถูกลบใน Drive ไปแล้ว ถือว่าผ่าน แล้วลบออกจากรายการต่อ
+            if (out.status !== "success" && !/not found|No item|Unexpected error|ไม่พบ/i.test(out.message || "")) {
+              throw new Error(out.message || "ลบใน Drive ไม่สำเร็จ");
+            }
+          } catch (e) { if (!(e instanceof SyntaxError)) throw e; }
+        }
+        if (supabaseClient && it.dbId) {
+          const { error } = await supabaseClient.from("trip_photos").delete().eq("id", it.dbId);
+          if (error) throw new Error("ลบจากฐานข้อมูลไม่สำเร็จ: " + error.message);
+        }
+        myPhotos[dayId] = list.filter((p) => p.key !== key);
+      } catch (e) {
+        console.error(e);
+        alert("ลบไม่สำเร็จ: " + e.message);
+        it.state = prev;
+      }
+      renderGallery(dayId);
     }
 
     function fileToBase64(file) {
@@ -1052,8 +1093,9 @@
         const fileId = out.fileId || ((out.fileUrl || "").match(/\/d\/([\w-]+)/) || [])[1];
         if (!fileId) throw new Error("ไม่ได้รับ file id");
         if (supabaseClient) {
-          const { error } = await supabaseClient.from("trip_photos").insert({ day_id: dayId, file_id: fileId });
+          const { data: row, error } = await supabaseClient.from("trip_photos").insert({ day_id: dayId, file_id: fileId }).select("id").single();
           if (error) throw new Error("บันทึก DB ไม่ได้: " + error.message);
+          item.dbId = row.id;
         }
         item.fileId = fileId;
         item.state = "done";
@@ -1190,6 +1232,12 @@
 
     // Event delegation for upload & lightbox zoom
     document.addEventListener("click", (e) => {
+      const del = e.target.closest(".photo-del");
+      if (del) {
+        e.stopPropagation();
+        deletePhoto(del.closest(".photo-grid").id.replace("gallery-", ""), del.dataset.key);
+        return;
+      }
       const trigger = e.target.closest(".upload-trigger");
       if (trigger) {
         const input = document.getElementById(trigger.dataset.target);

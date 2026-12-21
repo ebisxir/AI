@@ -696,6 +696,16 @@
     .btn-primary { background: var(--accent); color: #fff; border-color: var(--accent); }
     .btn-primary:hover:not(:disabled) { background: var(--accent); filter: brightness(.92); color: #fff; }
     .btn-danger { color: #b91c1c; }
+    .show-table { display: none; }
+    .show-cards { display: block; }
+    @media (min-width: 640px) { .show-table { display: block; } .show-cards { display: none; } }
+    .info-card { background: var(--surface-subtle); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: var(--space-4); margin-bottom: var(--space-3); position: relative; }
+    .info-card h3 { margin: 0 0 2px; font-size: 16px; color: var(--brand); padding-right: 64px; }
+    .info-card .sub { font-size: 13px; color: var(--muted); margin-bottom: 8px; }
+    .info-row { font-size: 14px; margin: 6px 0; line-height: 1.5; }
+    .info-row strong { display: block; font-size: 12px; color: var(--muted); font-weight: 600; letter-spacing: .02em; }
+    .info-row.alt { padding: 6px 8px; border-radius: 8px; background: #fffbeb; border: 1px solid #fde68a; }
+    .night-badge { display: inline-block; font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: var(--brand-light); color: var(--brand); margin-bottom: 6px; }
     /* Mobile tweaks */
     @media (max-width: 639px) {
       .day-header,
@@ -731,6 +741,7 @@
       </div>
       <nav class="nav-tabs" role="tablist" aria-label="Main sections">
         <button class="nav-tab active" role="tab" aria-selected="true" data-tab="itinerary">แผนการเดินทางรายวัน</button>
+        <button class="nav-tab" role="tab" aria-selected="false" data-tab="hotels">🏨 โรงแรมแต่ละคืน</button>
         <button class="nav-tab" role="tab" aria-selected="false" data-tab="restaurants">ร้านอาหารแนะนำ</button>
         <button class="nav-tab" role="tab" aria-selected="false" data-tab="photos">📷 รูปของฉัน</button>
       </nav>
@@ -769,6 +780,22 @@
       </div>
     </section>
 
+    <!-- TAB: HOTELS -->
+    <section id="view-hotels" class="view-panel" role="tabpanel">
+      <div class="card">
+        <h2 class="card-title">สรุปโรงแรมแต่ละคืน (Hotel Summary)</h2>
+        <div class="show-table">
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>คืนที่</th><th>วันที่</th><th>โรงแรม</th><th>เมือง</th><th>Check-in</th><th>Check-out</th><th>รายละเอียด</th><th></th></tr></thead>
+              <tbody id="hotels-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="show-cards" id="hotels-cards"></div>
+      </div>
+    </section>
+
     <!-- TAB 2: RESTAURANTS -->
     <section id="view-restaurants" class="view-panel" role="tabpanel">
       <div class="card">
@@ -779,6 +806,7 @@
             <input id="rest-search" class="search-input" type="search" placeholder="ค้นหาเมือง หรือชื่อร้านอาหาร...">
           </div>
         </div>
+        <div class="show-table">
         <div class="table-wrap">
           <table>
             <thead>
@@ -794,9 +822,30 @@
             <tbody id="restaurants-tbody"></tbody>
           </table>
         </div>
+        </div>
+        <div class="show-cards" id="restaurants-cards"></div>
       </div>
     </section>
   </main>
+
+  <div id="hotel-modal" class="modal" role="dialog" aria-modal="true" aria-label="แก้ไขโรงแรม">
+    <div class="modal-box">
+      <h3 id="hotel-edit-title">แก้ไขโรงแรม</h3>
+      <label for="hd-name">ชื่อโรงแรม</label><input id="hd-name" type="text">
+      <label for="hd-checkIn">Check-in</label><textarea id="hd-checkIn"></textarea>
+      <label for="hd-checkOut">Check-out</label><textarea id="hd-checkOut"></textarea>
+      <label for="hd-address">ที่อยู่ / ลิงก์แผนที่</label><textarea id="hd-address"></textarea>
+      <label for="hd-booking">เลขที่จอง / ชื่อผู้จอง</label><input id="hd-booking" type="text">
+      <label for="hd-phone">เบอร์โทร</label><input id="hd-phone" type="text">
+      <label for="hd-note">หมายเหตุ</label><textarea id="hd-note"></textarea>
+      <div class="modal-actions">
+        <button type="button" class="btn-sm btn-primary" id="hd-save">บันทึก</button>
+        <button type="button" class="btn-sm" id="hd-cancel">ยกเลิก</button>
+        <span class="spacer"></span>
+        <button type="button" class="btn-sm btn-danger" id="hd-reset">คืนค่าเดิม</button>
+      </div>
+    </div>
+  </div>
 
   <div id="edit-modal" class="modal" role="dialog" aria-modal="true" aria-label="แก้ไขรายการ">
     <div class="modal-box">
@@ -1223,6 +1272,7 @@
       if (error) { console.error("โหลดการแก้ไขไม่สำเร็จ:", error.message); return; }
       (data || []).forEach((r) => { itineraryEdits[r.item_key] = r.data || {}; });
       renderItinerary();
+      renderHotels();
     }
 
     let editing = null; // { dayId, idx }
@@ -1277,6 +1327,106 @@
     document.getElementById("ed-cancel").addEventListener("click", closeEdit);
     document.getElementById("ed-reset").addEventListener("click", resetEdit);
     document.getElementById("edit-modal").addEventListener("click", (e) => { if (e.target.id === "edit-modal") closeEdit(); });
+
+    // ============================================================
+    // โรงแรมแต่ละคืน
+    // ============================================================
+    const HOTEL_STAYS = [
+      { id: "gift", name: "Hotel and Spa Gift Takayama", city: "Takayama", nights: ["Dec 23, 2026", "Dec 24, 2026"],
+        checkIn: "23 ธ.ค. ฝากกระเป๋า ~14:20-14:40 / เข้าห้อง ~19:35+", checkOut: "25 ธ.ค. ~07:15", address: "", booking: "", phone: "", note: "มี Onsen ในโรงแรม" },
+      { id: "oak", name: "Hotel Oak Forest Hakuba", city: "Hakuba", nights: ["Dec 25, 2026", "Dec 26, 2026"],
+        checkIn: "25 ธ.ค. ~14:15-14:35 (Taxi จากสถานี Hakuba)", checkOut: "27 ธ.ค. 10:00", address: "", booking: "", phone: "", note: "ห่างสถานี ~3.5 กม. ห้ามเดินในหิมะ" },
+      { id: "raicho", name: "Raicho Onsen Inn", city: "Norikura Kogen", nights: ["Dec 27, 2026", "Dec 28, 2026"],
+        checkIn: "27 ธ.ค. ~18:12-18:30 (เดินจากป้ายรถเมล์ ~500 ม.)", checkOut: "29 ธ.ค. ~09:45-10:00", address: "", booking: "", phone: "", note: "*ตรวจสอบหมายเหตุใบจอง '5th person' กับทางโรงแรม" },
+      { id: "fresa", name: "Sotetsu Fresa Inn Nagano-Zenkojiguchi", city: "Nagano", nights: ["Dec 29, 2026", "Dec 30, 2026"],
+        checkIn: "29 ธ.ค. ~14:00-14:20", checkOut: "31 ธ.ค. ~08:15-08:45", address: "", booking: "", phone: "", note: "ใกล้สถานี Nagano (ทางออก Zenkoji) ~200 ม." },
+      { id: "sanco", name: "Sanco Inn Nagoya Shinkansen-guchi Annex", city: "Nagoya", nights: ["Dec 31, 2026"],
+        checkIn: "31 ธ.ค. ฝากกระเป๋า ~12:01-12:25 / เช็คอินได้ตั้งแต่ 15:00", checkOut: "1 ม.ค. ~07:00-07:15", address: "", booking: "", phone: "", note: "คืนสิ้นปี" }
+    ];
+    const hotelKey = (id) => "hotel|" + id;
+    const HOTEL_FIELDS = ["name", "checkIn", "checkOut", "address", "booking", "phone", "note"];
+    function effectiveHotel(st) { const ed = itineraryEdits[hotelKey(st.id)]; return ed ? Object.assign({}, st, ed) : st; }
+
+    function renderHotels() {
+      const rows = [];
+      HOTEL_STAYS.forEach((st) => {
+        const h = effectiveHotel(st);
+        st.nights.forEach((n, k) => rows.push({ st, h, date: n, nightNo: k + 1, total: st.nights.length }));
+      });
+      const detail = (h) => [h.address && ("📍 " + h.address), h.booking && ("🔖 " + h.booking), h.phone && ("📞 " + h.phone), h.note && ("📝 " + h.note)].filter(Boolean);
+      document.getElementById("hotels-tbody").innerHTML = rows.map((r) => `
+        <tr>
+          <td style="white-space:nowrap;">${r.nightNo}/${r.total}</td>
+          <td style="white-space:nowrap;">${escapeHtml(r.date)}</td>
+          <td><strong>${escapeHtml(r.h.name)}</strong>${itineraryEdits[hotelKey(r.st.id)] ? ' <span class="badge badge-edited">แก้ไขแล้ว</span>' : ""}</td>
+          <td>${escapeHtml(r.st.city)}</td>
+          <td>${escapeHtml(r.h.checkIn)}</td>
+          <td>${escapeHtml(r.h.checkOut)}</td>
+          <td>${detail(r.h).map(escapeHtml).join("<br>")}</td>
+          <td><button type="button" class="btn-sm hotel-edit" data-hotel="${escapeHtml(r.st.id)}">✏️ แก้ไข</button></td>
+        </tr>`).join("");
+      document.getElementById("hotels-cards").innerHTML = rows.map((r) => `
+        <div class="info-card">
+          <button type="button" class="edit-btn hotel-edit" data-hotel="${escapeHtml(r.st.id)}">✏️ แก้ไข</button>
+          <span class="night-badge">คืนที่ ${r.nightNo}/${r.total} • ${escapeHtml(r.date)}</span>
+          <h3>${escapeHtml(r.h.name)}</h3>
+          <div class="sub">${escapeHtml(r.st.city)}${itineraryEdits[hotelKey(r.st.id)] ? ' • <span class="badge badge-edited">แก้ไขแล้ว</span>' : ""}</div>
+          <div class="info-row"><strong>CHECK-IN</strong>${escapeHtml(r.h.checkIn)}</div>
+          <div class="info-row"><strong>CHECK-OUT</strong>${escapeHtml(r.h.checkOut)}</div>
+          ${r.h.address ? `<div class="info-row"><strong>ที่อยู่</strong>${escapeHtml(r.h.address)}</div>` : ""}
+          ${r.h.booking ? `<div class="info-row"><strong>เลขที่จอง</strong>${escapeHtml(r.h.booking)}</div>` : ""}
+          ${r.h.phone ? `<div class="info-row"><strong>เบอร์โทร</strong>${escapeHtml(r.h.phone)}</div>` : ""}
+          ${r.h.note ? `<div class="info-row alt"><strong>หมายเหตุ</strong>${escapeHtml(r.h.note)}</div>` : ""}
+        </div>`).join("");
+    }
+
+    let editingHotel = null;
+    function openHotelEdit(id) {
+      const st = HOTEL_STAYS.find((x) => x.id === id);
+      const h = effectiveHotel(st);
+      editingHotel = id;
+      document.getElementById("hotel-edit-title").textContent = st.name + " (" + st.nights.length + " คืน)";
+      HOTEL_FIELDS.forEach((f) => { document.getElementById("hd-" + f).value = h[f] || ""; });
+      document.getElementById("hd-reset").style.display = itineraryEdits[hotelKey(id)] ? "" : "none";
+      document.getElementById("hotel-modal").classList.add("open");
+    }
+    function closeHotelEdit() { document.getElementById("hotel-modal").classList.remove("open"); editingHotel = null; }
+    async function saveHotelEdit() {
+      if (!editingHotel) return;
+      const key = hotelKey(editingHotel);
+      const data = {};
+      HOTEL_FIELDS.forEach((f) => { data[f] = document.getElementById("hd-" + f).value.trim(); });
+      const btn = document.getElementById("hd-save");
+      btn.disabled = true; btn.textContent = "กำลังบันทึก...";
+      try {
+        if (supabaseClient) {
+          const { error } = await supabaseClient.from("itinerary_edits")
+            .upsert({ item_key: key, data, updated_at: new Date().toISOString() }, { onConflict: "item_key" });
+          if (error) throw new Error(error.message);
+        }
+        itineraryEdits[key] = data;
+        closeHotelEdit();
+        renderHotels();
+      } catch (e) { alert("บันทึกไม่สำเร็จ: " + e.message); }
+      btn.disabled = false; btn.textContent = "บันทึก";
+    }
+    async function resetHotelEdit() {
+      if (!editingHotel || !confirm("คืนค่าเดิมของโรงแรมนี้?")) return;
+      const key = hotelKey(editingHotel);
+      try {
+        if (supabaseClient) {
+          const { error } = await supabaseClient.from("itinerary_edits").delete().eq("item_key", key);
+          if (error) throw new Error(error.message);
+        }
+        delete itineraryEdits[key];
+        closeHotelEdit();
+        renderHotels();
+      } catch (e) { alert("คืนค่าไม่สำเร็จ: " + e.message); }
+    }
+    document.getElementById("hd-save").addEventListener("click", saveHotelEdit);
+    document.getElementById("hd-cancel").addEventListener("click", closeHotelEdit);
+    document.getElementById("hd-reset").addEventListener("click", resetHotelEdit);
+    document.getElementById("hotel-modal").addEventListener("click", (e) => { if (e.target.id === "hotel-modal") closeHotelEdit(); });
 
     // Itinerary rendering
     function renderItinerary() {
@@ -1342,7 +1492,9 @@
 
     // Event delegation for upload & lightbox zoom
     document.addEventListener("click", (e) => {
-      const eb = e.target.closest(".edit-btn");
+      const he = e.target.closest(".hotel-edit");
+      if (he) { openHotelEdit(he.dataset.hotel); return; }
+      const eb = e.target.closest(".edit-btn:not(.hotel-edit)");
       if (eb) { openEdit(eb.dataset.editDay, Number(eb.dataset.editIdx)); return; }
       const del = e.target.closest(".photo-del");
       if (del) {
@@ -1406,6 +1558,7 @@
     // Restaurants rendering
     function renderRestaurants(filter = "") {
       const tbody = document.getElementById("restaurants-tbody");
+      const cards = document.getElementById("restaurants-cards");
       const q = filter.trim().toLowerCase();
       const rows = RESTAURANTS.filter((r) => {
         if (!q) return true;
@@ -1414,6 +1567,7 @@
 
       if (rows.length === 0) {
         tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;color:var(--muted);">ไม่พบร้านอาหารที่ค้นหา</td></tr>`;
+        cards.innerHTML = `<div class="empty-state">ไม่พบร้านอาหารที่ค้นหา</div>`;
         return;
       }
 
@@ -1427,6 +1581,16 @@
           <td>${escapeHtml(r.tips)}</td>
         </tr>
       `).join("");
+
+      cards.innerHTML = rows.map((r) => `
+        <div class="info-card">
+          <span class="night-badge">${escapeHtml(r.date)} • ${escapeHtml(r.city)}</span>
+          <h3>${escapeHtml(r.rec)}</h3>
+          <div class="sub">${escapeHtml(r.meal)}</div>
+          ${r.alt && r.alt !== "-" ? `<div class="info-row"><strong>ทางเลือกสำรอง</strong>${escapeHtml(r.alt)}</div>` : ""}
+          ${r.tips ? `<div class="info-row alt"><strong>เคล็ดลับ</strong>${escapeHtml(r.tips)}</div>` : ""}
+        </div>
+      `).join("");
     }
 
     document.getElementById("rest-search").addEventListener("input", (e) => {
@@ -1437,6 +1601,7 @@
     renderDayPills();
     renderItinerary();
     renderRestaurants();
+    renderHotels();
     renderGallery("general");
     loadMyPhotos();
     loadItineraryEdits();

@@ -706,6 +706,29 @@
     .info-row strong { display: block; font-size: 12px; color: var(--muted); font-weight: 600; letter-spacing: .02em; }
     .info-row.alt { padding: 6px 8px; border-radius: 8px; background: #fffbeb; border: 1px solid #fde68a; }
     .night-badge { display: inline-block; font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: var(--brand-light); color: var(--brand); margin-bottom: 6px; }
+    .tt-section { margin-bottom: var(--space-6); }
+    .tt-section h3 { margin: 0 0 4px; font-size: 18px; color: var(--brand); }
+    .tt-meta { font-size: 13px; color: var(--muted); margin-bottom: 10px; }
+    .tt-warn { font-size: 13px; padding: 8px 10px; border-radius: 8px; background: #fffbeb; border: 1px solid #fde68a; color: #92400e; margin: 8px 0; }
+    .tt-img { max-width: 100%; border: 1px solid var(--border); border-radius: 8px; cursor: zoom-in; display: block; margin-top: 8px; }
+    table.tt td, table.tt th { text-align: center; white-space: nowrap; }
+    table.tt td:first-child { text-align: left; white-space: normal; font-weight: 600; }
+    .tt-train td:first-child, .tt-train td { background: #f3e6d3; }
+    .tt-bus td:first-child { background: #dbe6fa; }
+    .tt-transfer td { background: #e3f0dc; font-weight: 600; }
+    .tt-stop td:first-child { background: #d7e8d0; }
+    .tt-head td { background: #2b7a43; color: #fff; font-weight: 700; }
+    .tt-head td:first-child { background: #2b7a43; }
+    table.tt td.tt-d, .trip-line.tt-d { background: #92d050 !important; }
+    .trip-line.stop { background: #e8f1e4; }
+    .trip-card { border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 12px; margin-bottom: 10px; background: var(--surface-subtle); }
+    .trip-card .trip-head { font-weight: 700; color: var(--brand); margin-bottom: 6px; }
+    .trip-line { display: flex; justify-content: space-between; gap: 10px; padding: 5px 8px; border-radius: 6px; font-size: 14px; margin: 3px 0; }
+    .trip-line.train { background: #f3e6d3; }
+    .trip-line.bus { background: #dbe6fa; }
+    .trip-line b { white-space: nowrap; }
+    details.tt-orig { margin-top: 10px; }
+    details.tt-orig summary { cursor: pointer; font-size: 13px; font-weight: 600; color: var(--brand); }
     /* Mobile tweaks */
     @media (max-width: 639px) {
       .day-header,
@@ -742,6 +765,7 @@
       <nav class="nav-tabs" role="tablist" aria-label="Main sections">
         <button class="nav-tab active" role="tab" aria-selected="true" data-tab="itinerary">แผนการเดินทางรายวัน</button>
         <button class="nav-tab" role="tab" aria-selected="false" data-tab="hotels">🏨 โรงแรมแต่ละคืน</button>
+        <button class="nav-tab" role="tab" aria-selected="false" data-tab="timetable">🚌 Bus &amp; Train Timetable</button>
         <button class="nav-tab" role="tab" aria-selected="false" data-tab="restaurants">ร้านอาหารแนะนำ</button>
         <button class="nav-tab" role="tab" aria-selected="false" data-tab="photos">📷 รูปของฉัน</button>
       </nav>
@@ -796,6 +820,14 @@
       </div>
     </section>
 
+    <!-- TAB: TIMETABLE -->
+    <section id="view-timetable" class="view-panel" role="tabpanel">
+      <div class="card">
+        <h2 class="card-title">Bus &amp; Train Timetable</h2>
+        <div id="timetable-root"></div>
+      </div>
+    </section>
+
     <!-- TAB 2: RESTAURANTS -->
     <section id="view-restaurants" class="view-panel" role="tabpanel">
       <div class="card">
@@ -817,6 +849,7 @@
                 <th>Recommended</th>
                 <th>Alternative</th>
                 <th>Specialty &amp; Tips</th>
+                <th></th>
               </tr>
             </thead>
             <tbody id="restaurants-tbody"></tbody>
@@ -843,6 +876,24 @@
         <button type="button" class="btn-sm" id="hd-cancel">ยกเลิก</button>
         <span class="spacer"></span>
         <button type="button" class="btn-sm btn-danger" id="hd-reset">คืนค่าเดิม</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="rest-modal" class="modal" role="dialog" aria-modal="true" aria-label="แก้ไขร้านอาหาร">
+    <div class="modal-box">
+      <h3 id="rest-edit-title">แก้ไขร้านอาหาร</h3>
+      <label for="rs-date">วันที่</label><input id="rs-date" type="text">
+      <label for="rs-city">เมือง</label><input id="rs-city" type="text">
+      <label for="rs-meal">มื้อ / เวลา</label><input id="rs-meal" type="text">
+      <label for="rs-rec">ร้านแนะนำ</label><textarea id="rs-rec"></textarea>
+      <label for="rs-alt">ทางเลือกสำรอง</label><textarea id="rs-alt"></textarea>
+      <label for="rs-tips">เคล็ดลับ / หมายเหตุ</label><textarea id="rs-tips"></textarea>
+      <div class="modal-actions">
+        <button type="button" class="btn-sm btn-primary" id="rs-save">บันทึก</button>
+        <button type="button" class="btn-sm" id="rs-cancel">ยกเลิก</button>
+        <span class="spacer"></span>
+        <button type="button" class="btn-sm btn-danger" id="rs-reset">คืนค่าเดิม</button>
       </div>
     </div>
   </div>
@@ -1273,6 +1324,7 @@
       (data || []).forEach((r) => { itineraryEdits[r.item_key] = r.data || {}; });
       renderItinerary();
       renderHotels();
+      renderRestaurants(document.getElementById("rest-search").value);
     }
 
     let editing = null; // { dayId, idx }
@@ -1327,6 +1379,178 @@
     document.getElementById("ed-cancel").addEventListener("click", closeEdit);
     document.getElementById("ed-reset").addEventListener("click", resetEdit);
     document.getElementById("edit-modal").addEventListener("click", (e) => { if (e.target.id === "edit-modal") closeEdit(); });
+
+    // ============================================================
+    // Bus & Train Timetable (ถอดจากรูปใน Excel — เฉพาะตารางที่เห็นครบในรูป)
+    // ============================================================
+    const TIMETABLES = [
+      {
+        title: "Takayama → Shirakawago",
+        image: "tt-takayama-shirakawago.png",
+        warn: "รูปต้นฉบับถูกตัดทางขวาและด้านล่าง (ตัดต่อจากแถว Maki) จึงถอดเฉพาะส่วนที่เห็นในรูป 11 เที่ยว • ตัวอักษร I / N / H และ R แสดงตามที่ปรากฏในรูป",
+        notes: ["สัญลักษณ์: ↓ = รถผ่านป้ายนี้ (ไม่มีเวลาระบุ) • ว่าง = ไม่มีข้อมูลในรูป"],
+        head: [
+          { label: "Operating Company", v: ["I", "N", "N", "N", "N", "H", "N", "H", "H", "N", "H"] },
+          { label: "R (ตามที่ปรากฏในรูป)", v: ["R", "R", "R", "", "", "R", "R", "R", "R", "", "R"] }
+        ],
+        rows: [
+          { type: "stop", label: "Takayama Bus Terminal", v: ["7:20", "7:50", "8:10", "8:50", "", "", "9:35", "", "", "10:50", "11:20"] },
+          { type: "stop", label: "Iijima", v: ["↓", "↓", "↓", "↓", "", "", "↓", "", "", "↓", "↓"] },
+          { type: "stop", label: "Hatogaya", v: ["↓", "↓", "↓", "↓", "", "", "↓", "", "", "↓", "↓"] },
+          { type: "stop", label: "Shirakawago(Ogimachi) Arr.", v: ["8:10", "8:40", "9:00", "9:40", "", "", "10:25", "", "", "11:40", "12:10"] },
+          { type: "stop", label: "Shirakawago(Ogimachi) Dep.", v: ["8:20", "8:50", "9:10", "", "9:50", "10:25", "10:35", "10:55", "11:25", "", "12:20"] },
+          { type: "stop", label: "Hirase Onsen", v: ["↓", "↓", "↓", "", "10:06", "↓", "↓", "↓", "↓", "", "↓"] },
+          { type: "stop", label: "Maki", v: ["↓", "↓", "↓", "", "10:13", "↓", "↓", "↓", "↓", "", "↓"] }
+        ]
+      },
+      {
+        title: "Shirakawago → Takayama",
+        image: "tt-shirakawago-takayama.png",
+        warn: "รูปต้นฉบับถูกตัดทั้งด้านบน ด้านซ้าย และด้านขวา จึงถอดเฉพาะส่วนที่เห็นครบ 10 เที่ยว (คอลัมน์ซ้ายสุดและขวาสุดที่ถูกตัดครึ่งไม่ได้ถอดเพราะอ่านเวลาไม่ครบ) และไม่เห็นแถวบนสุดของตาราง",
+        notes: ["สัญลักษณ์: ↓ = รถผ่านป้ายนี้ (ไม่มีเวลาระบุ) • (D) = ตามที่ปรากฏในรูป (ช่องไฮไลต์สีเขียว) • ว่าง = ไม่มีข้อมูลในรูป"],
+        rows: [
+          { type: "stop", label: "Toyama Station", v: ["", "10:10", "", "", "12:00", "↓", "", "", "", ""] },
+          { type: "stop", label: "Kanazawa Station", v: ["9:40", "↓", "11:10", "", "↓", "↓", "", "13:00", "13:20", ""] },
+          { type: "stop", label: "Gokayama Suganuma※", v: ["(D)10:40", "↓", "↓", "", "↓", "↓", "", "(D)14:00", "↓", ""] },
+          { type: "stop", label: "Maki", v: ["↓", "↓", "↓", "", "↓", "↓", "13:35", "↓", "↓", ""] },
+          { type: "stop", label: "Hirase Onsen", v: ["↓", "↓", "↓", "", "↓", "↓", "13:39", "↓", "↓", ""] },
+          { type: "stop", label: "Shirakawago(Ogimachi) Arr.", v: ["11:05", "11:30", "12:25", "", "13:20", "13:50", "13:58", "14:25", "14:35", ""] },
+          { type: "stop", label: "Shirakawago(Ogimachi) Dep.", v: ["", "11:40", "12:35", "13:15", "13:30", "14:00", "", "", "14:45", "15:15"] },
+          { type: "stop", label: "Hatogaya", v: ["", "↓", "↓", "↓", "↓", "↓", "", "", "↓", "↓"] },
+          { type: "stop", label: "Iijima", v: ["", "↓", "↓", "↓", "↓", "↓", "", "", "↓", "↓"] },
+          { type: "stop", label: "Takayama Bus Terminal", v: ["", "12:30", "13:25", "14:05", "14:20", "14:50", "", "", "15:35", "16:05"] }
+        ]
+      },
+      {
+        title: "Matsumoto → Norikura Kogen (To Norikura Kogen)",
+        period: "November 16, 2026 – April 16, 2027 • Operation Date: Daily ทุกเที่ยว",
+        image: "tt-matsumoto-norikura.png",
+        partial: true,
+        warn: "รูปต้นฉบับถูกตัดที่แถว N-31 Suzuran-ue จึงถอดได้เฉพาะแถวที่เห็นในรูป (ป้ายหลังจากนั้นไม่อยู่ในรูป)",
+        rows: [
+          { type: "train", label: "【Train】AK-01 Matsumoto Station (dep.)", v: ["7:15", "10:10", "12:09", "13:29", "14:46", "16:44"] },
+          { type: "train", label: "【Train】AK-14 Shin-shimashima Station (arr.)", v: ["7:49", "10:40", "12:39", "13:59", "15:17", "17:15"] },
+          { type: "transfer", label: "Transfer from train to bus", v: ["↓", "↓", "↓", "↓", "↓", "↓"] },
+          { type: "bus", label: "【Bus】K-01 Shin-shimashima Station (dep.)", v: ["8:00", "10:50", "12:50", "14:10", "15:30", "17:25"] },
+          { type: "bus", label: "【Bus】K-17 Oyako-daki", v: ["8:30", "11:20", "13:20", "14:40", "16:00", "17:55"] },
+          { type: "bus", label: "【Bus】N-29 Norikura Kogen Tourist Info Center", v: ["8:47", "11:37", "13:37", "14:57", "16:17", "18:12"] },
+          { type: "bus", label: "【Bus】N-30 Suzuran", v: ["8:48", "11:38", "13:38", "14:58", "16:18", "18:13"] },
+          { type: "bus", label: "【Bus】N-31 Suzuran-ue", v: ["8:48", "11:38", "13:38", "14:58", "16:18", "18:13"] }
+        ]
+      },
+      {
+        title: "Norikura Kogen → Matsumoto (To Matsumoto)",
+        period: "November 16, 2026 – April 16, 2027 • Operation Date: Daily ทุกเที่ยว",
+        image: "tt-norikura-matsumoto.png",
+        notes: [
+          "Only major stops are listed on this timetable.",
+          "(■) = The section between N-32 Norikura Ski Resort and N-33 Kyukamura will operate only between Dec 12, 2026 – Apr 16, 2027.",
+          "สัญลักษณ์: … = ไม่มีรถเที่ยวนั้น • | | = รถไม่จอด/ผ่านป้ายนี้ • ว่าง = ไม่มีข้อมูลในรูป"
+        ],
+        rows: [
+          { type: "bus", label: "【Bus】R-25 Shirahone Onsen (dep.)", v: ["…", "9:50", "…", "…", "15:45", "…"] },
+          { type: "bus", label: "【Bus】R-26 Awanoyu", v: ["…", "9:55", "…", "…", "15:50", "…"] },
+          { type: "bus", label: "【Bus】N-33 Kyukamura", v: ["…", "| |", "■12:00", "■14:00", "| |", "…"] },
+          { type: "bus", label: "【Bus】N-32 Norikura Ski Resort", v: ["…", "", "■12:01", "■14:01", "| |", "…"] },
+          { type: "bus", label: "【Bus】N-29 Norikura Kogen Tourist Info Center", v: ["…", "10:14", "| |", "| |", "16:09", "…"] },
+          { type: "bus", label: "【Bus】N-30 Suzuran", v: ["…", "10:15", "| |", "| |", "16:10", "…"] },
+          { type: "bus", label: "【Bus】N-31 Suzuran-ue", v: ["7:24", "10:15", "12:05", "14:05", "16:10", "18:22"] },
+          { type: "bus", label: "【Bus】N-30 Suzuran", v: ["7:24", "10:15", "12:05", "14:05", "16:10", "18:22"] },
+          { type: "bus", label: "【Bus】N-29 Norikura Kogen Tourist Info Center", v: ["7:25", "10:16", "12:06", "14:16", "16:11", "18:23"] },
+          { type: "bus", label: "【Bus】K-21 Sawando Ashiyu Park (Foot Hot Spring)", v: ["7:48", "| |", "| |", "| |", "| |", "| |"] },
+          { type: "bus", label: "【Bus】K-18 Sawando Ohashi", v: ["7:51", "| |", "| |", "| |", "| |", "| |"] },
+          { type: "bus", label: "【Bus】K-17 Oyako-daki", v: ["7:56", "10:41", "12:31", "14:31", "16:36", "18:38"] },
+          { type: "bus", label: "【Bus】K-01 Shin-shimashima Station (arr.)", v: ["8:28", "11:13", "13:03", "15:03", "17:08", "19:10"] },
+          { type: "transfer", label: "Transfer from bus to train", v: ["↓", "↓", "↓", "↓", "↓", "↓"] },
+          { type: "train", label: "【Train】AK-14 Shin-shimashima Station (dep.)", v: ["8:42", "11:28", "13:27", "15:25", "17:22", "19:25"] },
+          { type: "train", label: "【Train】AK-01 Matsumoto Station (arr.)", v: ["9:12", "11:57", "13:56", "15:55", "17:52", "19:54"] }
+        ]
+      }
+    ];
+
+    function renderTimetables() {
+      const root = document.getElementById("timetable-root");
+      const isTime = (x) => /\d{1,2}:\d{2}/.test(x);
+      root.innerHTML = TIMETABLES.map((t) => {
+        let body = "";
+        if (t.rows) {
+          const n = t.rows[0].v.length;
+          const table = `<div class="show-table"><div class="table-wrap"><table class="tt">
+            <thead><tr><th>Stop</th>${Array.from({ length: n }, (_, i) => `<th>เที่ยว ${i + 1}</th>`).join("")}</tr></thead>
+            <tbody>${(t.head || []).map((r) => `<tr class="tt-head"><td>${escapeHtml(r.label)}</td>${r.v.map((x) => `<td>${escapeHtml(x)}</td>`).join("")}</tr>`).join("")}${t.rows.map((r) => `<tr class="tt-${r.type}"><td>${escapeHtml(r.label)}</td>${r.v.map((x) => `<td${/^\(D\)/.test(x) ? ' class="tt-d"' : ""}>${escapeHtml(x)}</td>`).join("")}</tr>`).join("")}</tbody>
+          </table></div></div>`;
+          const cards = `<div class="show-cards">${Array.from({ length: n }, (_, i) => {
+            const lines = t.rows.filter((r) => isTime(r.v[i]));
+            const heads = (t.head || []).map((h) => h.v[i] ? `${h.label.split(" ")[0] === "R" ? "R" : h.label + ": " + h.v[i]}` : "").filter(Boolean);
+            return `<div class="trip-card"><div class="trip-head">เที่ยวที่ ${i + 1}${heads.length ? ` <span class="tt-meta" style="font-weight:500">(${escapeHtml(heads.join(" • "))})</span>` : ""}</div>${lines.map((r) =>
+              `<div class="trip-line ${r.type}${/^\(D\)/.test(r.v[i]) ? " tt-d" : ""}"><span>${escapeHtml(r.label)}</span><b>${escapeHtml(r.v[i])}</b></div>`).join("")}</div>`;
+          }).join("")}</div>`;
+          body = table + cards;
+        }
+        const img = `<img class="tt-img" src="${escapeHtml(t.image)}" alt="${escapeHtml(t.title)}" data-zoom="${escapeHtml(t.image)}" onerror="this.style.display='none'">`;
+        return `<div class="tt-section">
+          <h3>${escapeHtml(t.title)}</h3>
+          ${t.period ? `<div class="tt-meta">${escapeHtml(t.period)}</div>` : ""}
+          ${t.warn ? `<div class="tt-warn">⚠️ ${escapeHtml(t.warn)}</div>` : ""}
+          ${body}
+          ${(t.notes || []).map((x) => `<div class="tt-meta">• ${escapeHtml(x)}</div>`).join("")}
+          ${t.rows ? `<details class="tt-orig"><summary>ดูรูปต้นฉบับ</summary>${img}</details>` : img}
+        </div>`;
+      }).join("");
+    }
+
+    // ============================================================
+    // แก้ไขร้านอาหารแนะนำ
+    // ============================================================
+    const REST_FIELDS = ["date", "city", "meal", "rec", "alt", "tips"];
+    const restKey = (i) => "rest|" + i;
+    function effectiveRest(i) { const ed = itineraryEdits[restKey(i)]; return ed ? Object.assign({}, RESTAURANTS[i], ed) : RESTAURANTS[i]; }
+    let editingRest = null;
+    function openRestEdit(i) {
+      const r = effectiveRest(i);
+      editingRest = i;
+      document.getElementById("rest-edit-title").textContent = r.rec;
+      REST_FIELDS.forEach((f) => { document.getElementById("rs-" + f).value = r[f] || ""; });
+      document.getElementById("rs-reset").style.display = itineraryEdits[restKey(i)] ? "" : "none";
+      document.getElementById("rest-modal").classList.add("open");
+    }
+    function closeRestEdit() { document.getElementById("rest-modal").classList.remove("open"); editingRest = null; }
+    async function saveRestEdit() {
+      if (editingRest === null) return;
+      const key = restKey(editingRest);
+      const data = {};
+      REST_FIELDS.forEach((f) => { data[f] = document.getElementById("rs-" + f).value.trim(); });
+      const btn = document.getElementById("rs-save");
+      btn.disabled = true; btn.textContent = "กำลังบันทึก...";
+      try {
+        if (supabaseClient) {
+          const { error } = await supabaseClient.from("itinerary_edits")
+            .upsert({ item_key: key, data, updated_at: new Date().toISOString() }, { onConflict: "item_key" });
+          if (error) throw new Error(error.message);
+        }
+        itineraryEdits[key] = data;
+        closeRestEdit();
+        renderRestaurants(document.getElementById("rest-search").value);
+      } catch (e) { alert("บันทึกไม่สำเร็จ: " + e.message); }
+      btn.disabled = false; btn.textContent = "บันทึก";
+    }
+    async function resetRestEdit() {
+      if (editingRest === null || !confirm("คืนค่าเดิมของร้านนี้?")) return;
+      const key = restKey(editingRest);
+      try {
+        if (supabaseClient) {
+          const { error } = await supabaseClient.from("itinerary_edits").delete().eq("item_key", key);
+          if (error) throw new Error(error.message);
+        }
+        delete itineraryEdits[key];
+        closeRestEdit();
+        renderRestaurants(document.getElementById("rest-search").value);
+      } catch (e) { alert("คืนค่าไม่สำเร็จ: " + e.message); }
+    }
+    document.getElementById("rs-save").addEventListener("click", saveRestEdit);
+    document.getElementById("rs-cancel").addEventListener("click", closeRestEdit);
+    document.getElementById("rs-reset").addEventListener("click", resetRestEdit);
+    document.getElementById("rest-modal").addEventListener("click", (e) => { if (e.target.id === "rest-modal") closeRestEdit(); });
 
     // ============================================================
     // โรงแรมแต่ละคืน
@@ -1492,9 +1716,11 @@
 
     // Event delegation for upload & lightbox zoom
     document.addEventListener("click", (e) => {
+      const re = e.target.closest(".rest-edit");
+      if (re) { openRestEdit(Number(re.dataset.rest)); return; }
       const he = e.target.closest(".hotel-edit");
       if (he) { openHotelEdit(he.dataset.hotel); return; }
-      const eb = e.target.closest(".edit-btn:not(.hotel-edit)");
+      const eb = e.target.closest(".edit-btn:not(.hotel-edit):not(.rest-edit)");
       if (eb) { openEdit(eb.dataset.editDay, Number(eb.dataset.editIdx)); return; }
       const del = e.target.closest(".photo-del");
       if (del) {
@@ -1560,33 +1786,36 @@
       const tbody = document.getElementById("restaurants-tbody");
       const cards = document.getElementById("restaurants-cards");
       const q = filter.trim().toLowerCase();
-      const rows = RESTAURANTS.filter((r) => {
+      const rows = RESTAURANTS.map((_, i) => ({ i, r: effectiveRest(i) })).filter(({ r }) => {
         if (!q) return true;
         return [r.date, r.city, r.meal, r.rec, r.alt, r.tips].join(" ").toLowerCase().includes(q);
       });
 
       if (rows.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;color:var(--muted);">ไม่พบร้านอาหารที่ค้นหา</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;color:var(--muted);">ไม่พบร้านอาหารที่ค้นหา</td></tr>`;
         cards.innerHTML = `<div class="empty-state">ไม่พบร้านอาหารที่ค้นหา</div>`;
         return;
       }
+      const badge = (i) => itineraryEdits[restKey(i)] ? ' <span class="badge badge-edited">แก้ไขแล้ว</span>' : "";
 
-      tbody.innerHTML = rows.map((r) => `
+      tbody.innerHTML = rows.map(({ i, r }) => `
         <tr>
           <td style="white-space:nowrap;">${escapeHtml(r.date)}</td>
           <td><strong>${escapeHtml(r.city)}</strong></td>
           <td>${escapeHtml(r.meal)}</td>
-          <td><strong>${escapeHtml(r.rec)}</strong></td>
+          <td><strong>${escapeHtml(r.rec)}</strong>${badge(i)}</td>
           <td>${escapeHtml(r.alt)}</td>
           <td>${escapeHtml(r.tips)}</td>
+          <td><button type="button" class="btn-sm rest-edit" data-rest="${i}">✏️ แก้ไข</button></td>
         </tr>
       `).join("");
 
-      cards.innerHTML = rows.map((r) => `
+      cards.innerHTML = rows.map(({ i, r }) => `
         <div class="info-card">
+          <button type="button" class="edit-btn rest-edit" data-rest="${i}">✏️ แก้ไข</button>
           <span class="night-badge">${escapeHtml(r.date)} • ${escapeHtml(r.city)}</span>
           <h3>${escapeHtml(r.rec)}</h3>
-          <div class="sub">${escapeHtml(r.meal)}</div>
+          <div class="sub">${escapeHtml(r.meal)}${badge(i)}</div>
           ${r.alt && r.alt !== "-" ? `<div class="info-row"><strong>ทางเลือกสำรอง</strong>${escapeHtml(r.alt)}</div>` : ""}
           ${r.tips ? `<div class="info-row alt"><strong>เคล็ดลับ</strong>${escapeHtml(r.tips)}</div>` : ""}
         </div>
@@ -1602,6 +1831,7 @@
     renderItinerary();
     renderRestaurants();
     renderHotels();
+    renderTimetables();
     renderGallery("general");
     loadMyPhotos();
     loadItineraryEdits();

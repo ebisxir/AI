@@ -680,6 +680,22 @@
     .lightbox-orig { position: absolute; bottom: 20px; left: 50%; transform: translateX(-50%); background: rgba(255,255,255,.16); color: #fff; border: 1px solid rgba(255,255,255,.3); border-radius: 999px; padding: 8px 16px; font-size: 14px; text-decoration: none; }
     @media (max-width: 639px) { .infographic-bar, .photos-bar { padding-left: var(--space-4); padding-right: var(--space-4); } }
 
+    .edit-btn { position: absolute; top: 8px; right: 8px; font: inherit; font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--brand); cursor: pointer; }
+    .edit-btn:hover { background: var(--brand-light); border-color: var(--accent); }
+    .badge-edited { background: #fef3c7; color: #92400e; font-weight: 600; }
+    .timeline-item .content-col { padding-right: 56px; }
+    .modal { position: fixed; inset: 0; background: rgba(15,23,42,.55); display: none; align-items: flex-start; justify-content: center; padding: 16px; overflow-y: auto; z-index: 60; }
+    .modal.open { display: flex; }
+    .modal-box { background: var(--surface); border-radius: 14px; width: 100%; max-width: 560px; padding: 20px; margin: auto; box-shadow: 0 20px 50px rgba(0,0,0,.3); }
+    .modal-box h3 { margin: 0 0 12px; font-size: 18px; }
+    .modal-box label { display: block; font-size: 13px; font-weight: 600; color: var(--muted); margin: 10px 0 4px; }
+    .modal-box input, .modal-box textarea { width: 100%; font: inherit; font-size: 15px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; box-sizing: border-box; }
+    .modal-box textarea { min-height: 64px; resize: vertical; }
+    .modal-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 16px; }
+    .modal-actions .spacer { flex: 1; }
+    .btn-primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .btn-primary:hover:not(:disabled) { background: var(--accent); filter: brightness(.92); color: #fff; }
+    .btn-danger { color: #b91c1c; }
     /* Mobile tweaks */
     @media (max-width: 639px) {
       .day-header,
@@ -781,6 +797,24 @@
       </div>
     </section>
   </main>
+
+  <div id="edit-modal" class="modal" role="dialog" aria-modal="true" aria-label="แก้ไขรายการ">
+    <div class="modal-box">
+      <h3 id="edit-title">แก้ไขรายการ</h3>
+      <label for="ed-time">เวลา</label><input id="ed-time" type="text">
+      <label for="ed-activity">กิจกรรม</label><textarea id="ed-activity"></textarea>
+      <label for="ed-walk">เดินเท้า / ต่อรถ</label><textarea id="ed-walk"></textarea>
+      <label for="ed-remarks">หมายเหตุ</label><textarea id="ed-remarks"></textarea>
+      <label for="ed-backup">ทางเลือกสำรอง</label><textarea id="ed-backup"></textarea>
+      <label for="ed-note">แท็กสั้นๆ (badge)</label><input id="ed-note" type="text">
+      <div class="modal-actions">
+        <button type="button" class="btn-sm btn-primary" id="ed-save">บันทึก</button>
+        <button type="button" class="btn-sm" id="ed-cancel">ยกเลิก</button>
+        <span class="spacer"></span>
+        <button type="button" class="btn-sm btn-danger" id="ed-reset">คืนค่าเดิม</button>
+      </div>
+    </div>
+  </div>
 
   <div id="lightbox" class="lightbox" role="dialog" aria-modal="true" aria-label="Image preview">
     <button id="lightbox-close" class="lightbox-close" type="button" aria-label="Close">&times;</button>
@@ -1171,6 +1205,79 @@
       });
     }
 
+    // ============================================================
+    // แก้ไขแผนการเดินทางด้วยมือ (เก็บใน Supabase ตาราง itinerary_edits)
+    // ============================================================
+    const EDIT_FIELDS = ["time", "activity", "walk", "remarks", "backup", "note"];
+    const itineraryEdits = {}; // { "dec23|2": {time, activity, ...} }
+    const editKey = (dayId, idx) => dayId + "|" + idx;
+    function effectiveItem(day, idx) {
+      const base = day.items[idx];
+      const ed = itineraryEdits[editKey(day.id, idx)];
+      return ed ? Object.assign({}, base, ed) : base;
+    }
+
+    async function loadItineraryEdits() {
+      if (!supabaseClient) return;
+      const { data, error } = await supabaseClient.from("itinerary_edits").select("item_key, data");
+      if (error) { console.error("โหลดการแก้ไขไม่สำเร็จ:", error.message); return; }
+      (data || []).forEach((r) => { itineraryEdits[r.item_key] = r.data || {}; });
+      renderItinerary();
+    }
+
+    let editing = null; // { dayId, idx }
+    function openEdit(dayId, idx) {
+      const day = ITINERARY_DAYS.find((d) => d.id === dayId);
+      const it = effectiveItem(day, idx);
+      editing = { dayId, idx };
+      document.getElementById("edit-title").textContent = day.date + " • " + (day.items[idx].time || "");
+      EDIT_FIELDS.forEach((f) => { document.getElementById("ed-" + f).value = it[f] || ""; });
+      document.getElementById("ed-reset").style.display = itineraryEdits[editKey(dayId, idx)] ? "" : "none";
+      document.getElementById("edit-modal").classList.add("open");
+    }
+    function closeEdit() { document.getElementById("edit-modal").classList.remove("open"); editing = null; }
+
+    async function saveEdit() {
+      if (!editing) return;
+      const key = editKey(editing.dayId, editing.idx);
+      const data = {};
+      EDIT_FIELDS.forEach((f) => { data[f] = document.getElementById("ed-" + f).value.trim(); });
+      const btn = document.getElementById("ed-save");
+      btn.disabled = true; btn.textContent = "กำลังบันทึก...";
+      try {
+        if (supabaseClient) {
+          const { error } = await supabaseClient.from("itinerary_edits")
+            .upsert({ item_key: key, data, updated_at: new Date().toISOString() }, { onConflict: "item_key" });
+          if (error) throw new Error(error.message);
+        }
+        itineraryEdits[key] = data;
+        closeEdit();
+        renderItinerary();
+      } catch (e) {
+        alert("บันทึกไม่สำเร็จ: " + e.message + "\n(ตรวจว่ารัน SQL สร้างตาราง itinerary_edits แล้ว)");
+      }
+      btn.disabled = false; btn.textContent = "บันทึก";
+    }
+
+    async function resetEdit() {
+      if (!editing || !confirm("คืนค่าเดิมของรายการนี้?")) return;
+      const key = editKey(editing.dayId, editing.idx);
+      try {
+        if (supabaseClient) {
+          const { error } = await supabaseClient.from("itinerary_edits").delete().eq("item_key", key);
+          if (error) throw new Error(error.message);
+        }
+        delete itineraryEdits[key];
+        closeEdit();
+        renderItinerary();
+      } catch (e) { alert("คืนค่าไม่สำเร็จ: " + e.message); }
+    }
+
+    document.getElementById("ed-save").addEventListener("click", saveEdit);
+    document.getElementById("ed-cancel").addEventListener("click", closeEdit);
+    document.getElementById("ed-reset").addEventListener("click", resetEdit);
+    document.getElementById("edit-modal").addEventListener("click", (e) => { if (e.target.id === "edit-modal") closeEdit(); });
+
     // Itinerary rendering
     function renderItinerary() {
       const container = document.getElementById("itinerary-list");
@@ -1180,7 +1287,7 @@
       let html = "";
 
       daysToShow.forEach((day) => {
-        const filteredItems = day.items.filter((item) => {
+        const filteredItems = day.items.map((_, i) => ({ i, item: effectiveItem(day, i) })).filter(({ item }) => {
           if (backupOnly && !item.backup) return false;
           if (!q) return true;
           const haystack = [day.date, day.area, item.time, item.activity, item.walk, item.remarks, item.backup, item.note].join(" ").toLowerCase();
@@ -1205,12 +1312,14 @@
             </div>` : ""}
 
             <div class="timeline-list">
-              ${filteredItems.map((item) => `
+              ${filteredItems.map(({ i, item }) => `
                 <div class="timeline-item">
+                  <button type="button" class="edit-btn" data-edit-day="${escapeHtml(day.id)}" data-edit-idx="${i}">✏️ แก้ไข</button>
                   <div class="time-col">${escapeHtml(item.time)}</div>
                   <div class="content-col">
                     <div class="activity-title">
                       <span>${escapeHtml(item.activity)}</span>
+                      ${itineraryEdits[editKey(day.id, i)] ? `<span class="badge badge-edited">แก้ไขแล้ว</span>` : ""}
                       ${item.note ? `<span class="badge badge-note">${escapeHtml(item.note)}</span>` : ""}
                     </div>
                     ${item.walk ? `<div class="callout callout-walk"><strong>เดินเท้า / ต่อรถ:</strong> ${escapeHtml(item.walk)}</div>` : ""}
@@ -1233,6 +1342,8 @@
 
     // Event delegation for upload & lightbox zoom
     document.addEventListener("click", (e) => {
+      const eb = e.target.closest(".edit-btn");
+      if (eb) { openEdit(eb.dataset.editDay, Number(eb.dataset.editIdx)); return; }
       const del = e.target.closest(".photo-del");
       if (del) {
         e.stopPropagation();
@@ -1328,6 +1439,7 @@
     renderRestaurants();
     renderGallery("general");
     loadMyPhotos();
+    loadItineraryEdits();
   </script>
 </body>
 </html>

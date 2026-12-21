@@ -677,7 +677,7 @@
       }
     }
   </style>
-<style data-link-removed-style>a[data-link-removed],a[href*="zPythonSafez"]:not([onclick]){pointer-events:none!important;cursor:default!important;opacity:.6}</style></head>
+</head>
 <body>
 
   <header class="app-header">
@@ -954,11 +954,27 @@
     // แปลงลิงก์ Google Drive View ให้แสดงผลในแท็ก <img> ได้
     function formatDriveImageUrl(url) {
       if (!url) return "";
-      const match = url.match(/\/d\/([a-zA-Z0-9_-]+)/);
-      if (match && match[1]) {
-        return `about:invalid#zPythonSafez`;
+      const m = url.match(/\/d\/([a-zA-Z0-9_-]+)/) || url.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+      if (m && m[1]) {
+        return "https://drive.google.com/thumbnail?id=" + m[1] + "&sz=w1600";
       }
       return url;
+    }
+
+    // ย่อรูปก่อนอัปโหลด (ประหยัดเน็ตมือถือ) — ถ้าย่อไม่ได้ (เช่น HEIC) จะส่งไฟล์เดิม
+    async function compressImage(file, maxSide = 1600, quality = 0.85) {
+      try {
+        const bmp = await createImageBitmap(file);
+        const scale = Math.min(1, maxSide / Math.max(bmp.width, bmp.height));
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.round(bmp.width * scale);
+        canvas.height = Math.round(bmp.height * scale);
+        canvas.getContext("2d").drawImage(bmp, 0, 0, canvas.width, canvas.height);
+        const blob = await new Promise((res) => canvas.toBlob(res, "image/jpeg", quality));
+        return blob || file;
+      } catch (e) {
+        return file;
+      }
     }
 
     // 2. โหลดรูปภาพที่บันทึกไว้จาก Supabase เมื่อเปิดหน้าเว็บ
@@ -993,11 +1009,13 @@
       renderItinerary();
 
       try {
+        const upFile = await compressImage(file);
+        const mime = upFile.type || "image/jpeg";
         const base64String = await new Promise((resolve, reject) => {
           const reader = new FileReader();
           reader.onload = () => resolve(reader.result);
           reader.onerror = () => reject(new Error("ไม่สามารถอ่านไฟล์รูปภาพได้"));
-          reader.readAsDataURL(file);
+          reader.readAsDataURL(upFile);
         });
 
         const response = await fetch(GAS_WEB_APP_URL, {
@@ -1006,8 +1024,8 @@
           headers: { "Content-Type": "text/plain" },
           body: JSON.stringify({
             image: base64String,
-            mimeType: file.type,
-            fileName: `trip_${dayId}_${Date.now()}.${(file.type.split("/")[1] || "jpg")}`
+            mimeType: mime,
+            fileName: `trip_${dayId}_${Date.now()}.${(mime.split("/")[1] || "jpg")}`
           })
         });
 
@@ -1136,7 +1154,7 @@
               <span class="badge">${filteredItems.length} รายการ</span>
             </div>
 
-            ${day.id !== "dec22" ? `
+            ${`
             <div class="infographic-bar">
               <div class="infographic-controls">
                 <span class="infographic-label">
@@ -1151,9 +1169,9 @@
                 </div>
               </div>
               <div class="infographic-preview${hasImgClass}" id="preview-${escapeHtml(day.id)}">
-                ${imgUrl ? `<img src="${escapeHtml(imgUrl)}" alt="Infographic ${escapeHtml(day.date)}" data-zoom="${escapeHtml(imgUrl)}">` : ""}
+                ${imgUrl ? `<img src="${escapeHtml(imgUrl)}" alt="Infographic ${escapeHtml(day.date)}" data-zoom="${escapeHtml(imgUrl)}" onerror="this.parentNode.classList.remove('has-image');this.remove()">` : ""}
               </div>
-            </div>` : ""}
+            </div>`}
 
             <div class="timeline-list">
               ${filteredItems.map((item) => `

@@ -733,6 +733,10 @@
     .trip-line b { white-space: nowrap; }
     details.tt-orig { margin-top: 10px; }
     details.tt-orig summary { cursor: pointer; font-size: 13px; font-weight: 600; color: var(--brand); }
+    .map-links { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .map-chip { display: inline-flex; align-items: center; font-size: 13px; font-weight: 600; padding: 5px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); color: var(--brand); text-decoration: none; }
+    .map-chip:hover { background: var(--brand-light); border-color: var(--accent); }
+    .map-chip.dir { background: var(--brand-light); }
     /* Mobile tweaks */
     @media (max-width: 639px) {
       .day-header,
@@ -1581,7 +1585,7 @@
           <td>${escapeHtml(r.h.checkIn)}</td>
           <td>${escapeHtml(r.h.checkOut)}</td>
           <td>${detail(r.h).map(escapeHtml).join("<br>")}</td>
-          <td><button type="button" class="btn-sm hotel-edit" data-hotel="${escapeHtml(r.st.id)}">✏️ แก้ไข</button></td>
+          <td style="white-space:nowrap;"><a class="map-chip" href="${escapeHtml(mapSearchUrl(r.h.name + " " + r.st.city))}" target="_blank" rel="noopener">📍 แผนที่</a> <button type="button" class="btn-sm hotel-edit" data-hotel="${escapeHtml(r.st.id)}">✏️ แก้ไข</button></td>
         </tr>`).join("");
       document.getElementById("hotels-cards").innerHTML = rows.map((r) => `
         <div class="info-card">
@@ -1595,6 +1599,7 @@
           ${r.h.booking ? `<div class="info-row"><strong>เลขที่จอง</strong>${escapeHtml(r.h.booking)}</div>` : ""}
           ${r.h.phone ? `<div class="info-row"><strong>เบอร์โทร</strong>${escapeHtml(r.h.phone)}</div>` : ""}
           ${r.h.note ? `<div class="info-row alt"><strong>หมายเหตุ</strong>${escapeHtml(r.h.note)}</div>` : ""}
+          <div class="map-links"><a class="map-chip" href="${escapeHtml(mapSearchUrl(r.h.address || (r.h.name + " " + r.st.city)))}" target="_blank" rel="noopener">📍 เปิดแผนที่</a></div>
         </div>`).join("");
     }
 
@@ -1646,6 +1651,24 @@
     document.getElementById("hd-reset").addEventListener("click", resetHotelEdit);
     document.getElementById("hotel-modal").addEventListener("click", (e) => { if (e.target.id === "hotel-modal") closeHotelEdit(); });
 
+    // ============================================================
+    // ลิงก์ Google Maps (เปิดในแอป Google Maps บนมือถือ)
+    // ============================================================
+    const mapSearchUrl = (q) => "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(q);
+    const mapDirUrl = (o, d, mode) => "https://www.google.com/maps/dir/?api=1&origin=" + encodeURIComponent(o) + "&destination=" + encodeURIComponent(d) + "&travelmode=" + mode;
+    const MODE_TH = { transit: "ขนส่งสาธารณะ", walking: "เดิน", driving: "รถ/แท็กซี่" };
+    const ITEM_MAPS = {"dec22|0": {"p": [["Suvarnabhumi Airport", "Suvarnabhumi Airport Bangkok"]]}, "dec23|1": {"p": [["Chubu Centrair Airport", "Chubu Centrair International Airport Access Plaza"]]}, "dec23|2": {"p": [["Meitetsu Bus Center", "Meitetsu Bus Center Nagoya"]], "d": ["Central Japan International Airport Station", "Meitetsu Nagoya Station", "transit"]}, "dec23|3": {"d": ["Meitetsu Bus Center Nagoya", "Takayama Nohi Bus Center", "transit"]}, "dec23|4": {"p": [["Hotel and Spa Gift Takayama", "Hotel and Spa Gift Takayama"]], "d": ["Takayama Nohi Bus Center", "Hotel and Spa Gift Takayama", "walking"]}, "dec23|5": {"p": [["Menya Shirakawa", "Menya Shirakawa 麺屋しらかわ Takayama"], ["Kajibashi Ramen", "Kajibashi Ramen Takayama"]]}, "dec23|6": {"p": [["Sanmachi Suji", "Sanmachi Suji Takayama"], ["Nakabashi Bridge", "Nakabashi Bridge Takayama"]]}, "dec23|7": {"p": [["Hidagyu Maruaki", "Hidagyu Maruaki 丸明 Takayama"]], "d": ["Sanmachi Suji Takayama", "Hidagyu Maruaki Takayama", "walking"]}, "dec23|8": {"p": [["Hidagyu Maruaki", "Hidagyu Maruaki 丸明 Takayama"]], "d": ["Hidagyu Maruaki Takayama", "Hotel and Spa Gift Takayama", "walking"]}, "dec23|9": {"p": [["Hotel and Spa Gift Takayama", "Hotel and Spa Gift Takayama"]]}, "dec24|0": {"d": ["Hotel and Spa Gift Takayama", "Takayama Nohi Bus Center", "walking"]}, "dec24|1": {"d": ["Takayama Nohi Bus Center", "Shirakawa-go Bus Terminal Ogimachi", "transit"]}, "dec24|2": {"p": [["Tenshukaku Observatory", "Shirakawa-go Tenshukaku Observation Deck"], ["Ogimachi Village", "Ogimachi Village Shirakawa-go"], ["Wada House", "Wada House Shirakawa-go"], ["Myozenji Temple", "Myozenji Temple Shirakawa-go"]]}, "dec24|3": {"d": ["Shirakawa-go Bus Terminal Ogimachi", "Takayama Nohi Bus Center", "transit"]}, "dec24|4": {"p": [["Aji no Yohei", "Aji no Yohei 味の与平 Takayama"], ["Center4 Hamburgers", "Center4 Hamburgers Takayama"]], "d": ["Takayama Nohi Bus Center", "Aji no Yohei Takayama", "walking"]}, "dec24|5": {"p": [["Hida Kokubunji", "Hida Kokubunji Temple Takayama"], ["Takayama Castle (Shiroyama)", "Shiroyama Park Takayama Castle Ruins"]]}, "dec24|6": {"p": [["Hida no Sato", "Hida no Sato Hida Folk Village Takayama"]], "d": ["Shiroyama Park Takayama", "Hida no Sato Takayama", "driving"]}, "dec24|7": {"p": [["Hotel and Spa Gift Takayama", "Hotel and Spa Gift Takayama"], ["Ajikura Tengoku", "Ajikura Tengoku 味蔵天国 Takayama"]], "d": ["Hida no Sato Takayama", "Hotel and Spa Gift Takayama", "driving"]}, "dec24|8": {"p": [["Ajikura Tengoku", "Ajikura Tengoku 味蔵天国 Takayama"], ["Le Midi", "Le Midi ル・ミディ Takayama"]], "d": ["Hotel and Spa Gift Takayama", "Ajikura Tengoku Takayama", "walking"]}, "dec25|0": {"d": ["Hotel and Spa Gift Takayama", "Takayama Nohi Bus Center", "walking"]}, "dec25|1": {"p": [["Matsumoto Station", "Matsumoto Station"]], "d": ["Takayama Nohi Bus Center", "Matsumoto Station", "transit"]}, "dec25|2": {"p": [["Matsumoto Station", "Matsumoto Station"]]}, "dec25|3": {"p": [["Matsumoto Karaage Center", "Matsumoto Karaage Center MIDORI Matsumoto"], ["Sobakiri Miyota", "Sobakiri Miyota Matsumoto"]], "d": ["Matsumoto Station", "Matsumoto Karaage Center MIDORI Matsumoto", "walking"]}, "dec25|4": {"p": [["Hakuba Station", "Hakuba Station"]], "d": ["Matsumoto Station", "Hakuba Station", "transit"]}, "dec25|5": {"p": [["Hotel Oak Forest Hakuba", "Hotel Oak Forest Hakuba"]], "d": ["Hakuba Station", "Hotel Oak Forest Hakuba", "driving"]}, "dec25|6": {"p": [["Hie Izakaya", "Hie Izakaya Hakuba"], ["Mimi's (Echoland)", "Mimi's Restaurant & Bar Hakuba Echoland"]], "d": ["Hotel Oak Forest Hakuba", "Hie Izakaya Hakuba", "walking"]}, "dec26|0": {"p": [["Hakuba Mountain Harbor", "Hakuba Mountain Harbor"], ["The City Bakery", "The City Bakery Hakuba Iwatake"]], "d": ["Hotel Oak Forest Hakuba", "Hakuba Mountain Harbor", "driving"]}, "dec26|1": {"p": [["Usagidaira Terrace", "Usagidaira Terrace Hakuba Happo-One"], ["Happo-One Gondola", "Happo-One Gondola Adam Hakuba"]], "d": ["Hakuba Mountain Harbor", "Happo-One Gondola Adam Hakuba", "driving"]}, "dec26|2": {"p": [["Ohyokkuri Happo Honten", "Ohyokkuri Happo Honten Hakuba"]], "d": ["Hotel Oak Forest Hakuba", "Ohyokkuri Happo Honten Hakuba", "driving"]}, "dec27|0": {"p": [["Hotel Oak Forest Hakuba", "Hotel Oak Forest Hakuba"]]}, "dec27|1": {"p": [["Hakuba Station", "Hakuba Station"]], "d": ["Hotel Oak Forest Hakuba", "Hakuba Station", "driving"]}, "dec27|2": {"d": ["Hakuba Station", "Matsumoto Station", "transit"]}, "dec27|3": {"p": [["MIDORI Matsumoto", "MIDORI Matsumoto"], ["Alpico Plaza", "Alpico Plaza Matsumoto"]]}, "dec27|4": {"d": ["Matsumoto Station", "Shin-shimashima Station", "transit"]}, "dec27|5": {"d": ["Shin-shimashima Station", "Norikura Kogen Tourist Information Center", "transit"]}, "dec27|6": {"p": [["Raicho Onsen Inn", "Raicho Onsen Inn Norikura Kogen"]], "d": ["Norikura Kogen Tourist Information Center", "Raicho Onsen Inn Norikura Kogen", "walking"]}, "dec28|0": {"p": [["Taisho Pond", "Taisho Pond Kamikochi"], ["Tashiro Pond", "Tashiro Pond Kamikochi"]]}, "dec28|1": {"p": [["Raicho Onsen Inn", "Raicho Onsen Inn Norikura Kogen"]]}, "dec28|2": {"p": [["Zengoro Falls", "Zengoro Falls Norikura Kogen"]], "d": ["Raicho Onsen Inn Norikura Kogen", "Zengoro Falls Norikura Kogen", "driving"]}, "dec29|0": {"d": ["Raicho Onsen Inn Norikura Kogen", "Norikura Kogen Tourist Information Center", "walking"]}, "dec29|1": {"d": ["Norikura Kogen Tourist Information Center", "Shin-shimashima Station", "transit"]}, "dec29|2": {"d": ["Shin-shimashima Station", "Matsumoto Station", "transit"]}, "dec29|3": {"p": [["Matsumoto Station", "Matsumoto Station"]]}, "dec29|4": {"d": ["Matsumoto Station", "Nagano Station", "transit"]}, "dec29|5": {"p": [["Sotetsu Fresa Inn Nagano", "Sotetsu Fresa Inn Nagano-Zenkojiguchi"]], "d": ["Nagano Station", "Sotetsu Fresa Inn Nagano-Zenkojiguchi", "walking"]}, "dec29|6": {"p": [["MIDORI Nagano", "MIDORI Nagano"], ["Kusabue (MIDORI)", "Kusabue 草笛 MIDORI Nagano"], ["Meijitei (MIDORI)", "Meijitei MIDORI Nagano"]]}, "dec30|0": {"p": [["Jigokudani Monkey Park", "Jigokudani Monkey Park"], ["Shibu Onsen", "Shibu Onsen"], ["Obuse", "Obuse Nagano"], ["Zenko-ji", "Zenko-ji Temple Nagano"]]}, "dec31|0": {"d": ["Sotetsu Fresa Inn Nagano-Zenkojiguchi", "Nagano Station", "walking"]}, "dec31|1": {"d": ["Nagano Station", "Nagoya Station", "transit"]}, "dec31|2": {"p": [["Sanco Inn Nagoya Annex", "Sanco Inn Nagoya Shinkansen-guchi Annex"]], "d": ["Nagoya Station", "Sanco Inn Nagoya Shinkansen-guchi Annex", "walking"]}, "dec31|3": {"p": [["Maruya Honten (Meieki)", "Maruya Honten Meieki Nagoya"], ["Yabaton (Esca)", "Yabaton Esca Nagoya"]], "d": ["Sanco Inn Nagoya Shinkansen-guchi Annex", "Maruya Honten Meieki Nagoya", "walking"]}, "dec31|5": {"p": [["Onyasai Sakae", "Shabu Shabu Onyasai Nagoya Sakae"]], "d": ["Nagoya Station", "Shabu Shabu Onyasai Nagoya Sakae", "transit"]}, "jan1|0": {"d": ["Sanco Inn Nagoya Shinkansen-guchi Annex", "Meitetsu Nagoya Station", "walking"]}, "jan1|1": {"d": ["Meitetsu Nagoya Station", "Chubu Centrair International Airport", "transit"]}, "jan1|2": {"p": [["Chubu Centrair Airport", "Chubu Centrair International Airport"]]}};
+    const HOTEL_QUERY = {"gift": "Hotel and Spa Gift Takayama", "oak": "Hotel Oak Forest Hakuba", "raicho": "Raicho Onsen Inn Norikura Kogen", "fresa": "Sotetsu Fresa Inn Nagano-Zenkojiguchi", "sanco": "Sanco Inn Nagoya Shinkansen-guchi Annex"};
+
+    function mapLinksHtml(dayId, idx) {
+      const m = ITEM_MAPS[dayId + "|" + idx];
+      if (!m) return "";
+      const chips = [];
+      (m.p || []).forEach(([label, q]) => chips.push(`<a class="map-chip" href="${escapeHtml(mapSearchUrl(q))}" target="_blank" rel="noopener">📍 ${escapeHtml(label)}</a>`));
+      if (m.d) chips.push(`<a class="map-chip dir" href="${escapeHtml(mapDirUrl(m.d[0], m.d[1], m.d[2]))}" target="_blank" rel="noopener">🧭 นำทาง (${MODE_TH[m.d[2]]})</a>`);
+      return chips.length ? `<div class="map-links">${chips.join("")}</div>` : "";
+    }
+
     // Itinerary rendering
     function renderItinerary() {
       const container = document.getElementById("itinerary-list");
@@ -1693,6 +1716,7 @@
                     ${item.walk ? `<div class="callout callout-walk"><strong>เดินเท้า / ต่อรถ:</strong> ${escapeHtml(item.walk)}</div>` : ""}
                     ${item.remarks ? `<div class="remarks-text">${escapeHtml(item.remarks)}</div>` : ""}
                     ${item.backup ? `<div class="callout callout-backup"><strong>ทางเลือกสำรอง:</strong> ${escapeHtml(item.backup)}</div>` : ""}
+                    ${mapLinksHtml(day.id, i)}
                   </div>
                 </div>
               `).join("")}
@@ -1800,7 +1824,7 @@
           <td><strong>${escapeHtml(r.rec)}</strong>${badge(i)}</td>
           <td>${escapeHtml(r.alt)}</td>
           <td>${escapeHtml(r.tips)}</td>
-          <td><button type="button" class="btn-sm rest-edit" data-rest="${i}">✏️ แก้ไข</button></td>
+          <td style="white-space:nowrap;"><a class="map-chip" href="${escapeHtml(mapSearchUrl(r.rec + " " + r.city + " Japan"))}" target="_blank" rel="noopener">📍 แผนที่</a> <button type="button" class="btn-sm rest-edit" data-rest="${i}">✏️ แก้ไข</button></td>
         </tr>
       `).join("");
 
@@ -1812,6 +1836,7 @@
           <div class="sub">${escapeHtml(r.meal)}${badge(i)}</div>
           ${r.alt && r.alt !== "-" ? `<div class="info-row"><strong>ทางเลือกสำรอง</strong>${escapeHtml(r.alt)}</div>` : ""}
           ${r.tips ? `<div class="info-row alt"><strong>เคล็ดลับ</strong>${escapeHtml(r.tips)}</div>` : ""}
+          <div class="map-links"><a class="map-chip" href="${escapeHtml(mapSearchUrl(r.rec + " " + r.city + " Japan"))}" target="_blank" rel="noopener">📍 เปิดแผนที่</a></div>
         </div>
       `).join("");
     }
